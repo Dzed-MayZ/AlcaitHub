@@ -447,6 +447,15 @@ button{ -webkit-tap-highlight-color:transparent }
     .home-feature-item b{display:block;color:#3a2b43;font-size:13px}
     .home-feature-item p{margin:3px 0 0;color:#817988;font-size:11px;line-height:1.45}
     .home-feature-status{padding:5px 8px;border-radius:20px;background:#f2edf5;color:#725b7c;font-size:9px;font-weight:750;white-space:nowrap}
+    .home-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .home-game{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:5px;text-align:left;padding:14px;border:1px solid #e9dfce;border-radius:12px;background:#fffdf9;color:#3a2b43;cursor:pointer;min-width:0;font:inherit}
+    .home-game .gi{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:#f0e8f4;color:#62446f;font-size:18px}
+    .home-game b{font-size:13.5px}.home-game small{color:#817988;font-size:11px;line-height:1.4}
+    .home-game.soon{cursor:default;opacity:.8;border-style:dashed}
+    .home-game.on{background:linear-gradient(135deg,#35213f,#4b3158);border-color:#35213f;color:#fff4dc}.home-game.on small{color:#e3dce8}.home-game.on .gi{background:#ffffff1f;color:#f5d994}
+    .home-game .home-feature-status{margin-top:4px;width:auto;height:auto;flex:none}.home-game.on .home-feature-status{background:#ffffff26;color:#f5d994}
+    .game-hub{max-width:560px;margin:0 auto;display:grid;gap:12px}
+    .game-hub .home-feature-item{cursor:pointer;text-align:left;font:inherit;width:100%}
     .home-announcement-footer{margin:20px 0 0;text-align:center;color:#988c9b;font-size:9px;letter-spacing:1px;font-weight:750}
     .home-announcement-footer span{padding:0 5px;color:#b69b69}
     @media(max-width:520px){.home-announcement-wrap{margin:4px auto 28px;padding:14px;border-radius:14px}.home-announcement-top{gap:11px;padding-bottom:17px}.home-brand-mark{width:46px;height:46px;flex-basis:46px;font-size:25px}.home-beta-card{padding:16px}.home-beta-card h2{font-size:18px}.home-feature-item{grid-template-columns:34px minmax(0,1fr);gap:9px;padding:11px}.home-feature-icon{width:33px;height:33px}.home-feature-status{grid-column:2;justify-self:start;margin-top:-3px}.home-feature-item p{font-size:10px}}
@@ -644,16 +653,34 @@ button{ -webkit-tap-highlight-color:transparent }
           </article>
 
           <section class="home-upcoming">
+            <div class="home-upcoming-heading"><span class="home-heading-symbol">✦</span><h2>Pilih Game</h2></div>
+            <div class="home-games" id="homeGames"></div>
+          </section>
+
+          <section class="home-upcoming">
+            <div class="home-upcoming-heading"><span class="home-heading-symbol">✦</span><h2>Pembaruan Terbaru</h2><span class="home-feature-status" style="margin-left:auto">14 Des 2026</span></div>
+            <div class="home-feature-list">
+              <div class="home-feature-item"><span class="home-feature-icon">⚔</span><div><b>Party Finder</b><p>Cari atau buat party lengkap dengan jam run dan statistik minimum. Job dan level dipilih ulang setiap bergabung. Party hilang otomatis setelah 24 jam tanpa aktivitas atau saat run selesai. Tersedia chat khusus party.</p></div><span class="home-feature-status">Baru</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">📖</span><div><b>Guide Boss</b><p>Panduan Archelon, Buccanner, Baal, Vulkan, serta Titania &amp; Oberon: statistik minimum, komposisi party, mekanik, dan tugas tiap role.</p></div><span class="home-feature-status">Baru</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">💎</span><div><b>Item &amp; Drop</b><p>Info drop boss, senjata upper spirit, cara kerja rune, dan raid boss lapangan, diterjemahkan dari wiki berbahasa Jepang.</p></div><span class="home-feature-status">Baru</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">✎</span><div><b>Kontributor Guide</b><p>Developer dan editor guide dapat menambah serta memperbarui isi guide langsung dari aplikasi.</p></div><span class="home-feature-status">Baru</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">✧</span><div><b>Tampilan</b><p>Global chat, profil, dan pemilihan job dirapikan.</p></div><span class="home-feature-status">Diperbarui</span></div>
+            </div>
+          </section>
+
+          <section class="home-upcoming">
             <div class="home-upcoming-heading"><span class="home-heading-symbol">✦</span><h2>Fitur yang Akan Datang</h2></div>
             <div class="home-feature-list">
-              <div class="home-feature-item"><span class="home-feature-icon">⚔</span><div><b>Party Finder</b><p>Penyempurnaan pencarian party dan pengelolaan anggota.</p></div><span class="home-feature-status">Dalam pengembangan</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">📖</span><div><b>Guide Alchemia Story</b><p>Tambahan panduan, informasi job, dan referensi permainan.</p></div><span class="home-feature-status">Direncanakan</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">✧</span><div><b>Komunitas</b><p>Peningkatan fitur komunitas dan interaksi antar pemain.</p></div><span class="home-feature-status">Dalam pengembangan</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">🔔</span><div><b>Notifikasi</b><p>Pop up pengumuman dan pemberitahuan aktivitas, misalnya permintaan gabung party.</p></div><span class="home-feature-status">Direncanakan</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">📱</span><div><b>Pasang sebagai aplikasi</b><p>Alcait bisa dipasang di layar utama HP.</p></div><span class="home-feature-status">Direncanakan</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">📖</span><div><b>Guide tambahan</b><p>Lebih banyak boss, informasi job, dan referensi permainan.</p></div><span class="home-feature-status">Dalam pengembangan</span></div>
             </div>
           </section>
           <p class="home-announcement-footer">ALCAIT · BETA BUILD <span>•</span> Dikembangkan oleh Dzed</p>
         </section>
       </div>
+
+      <div class="page" id="page-game"><div id="gameBody"></div></div>
 
       <div class="page" id="page-login">
         <div class="eyebrow">AKUN</div><h1>Masuk</h1>
@@ -914,7 +941,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     }
     let currentUser = null;
     let authMode = "login";
-    const pages = ["home","login","profile","edit","about","global-chat","party","guide","developer"];
+    const pages = ["home","login","profile","edit","about","global-chat","party","guide","developer","game"];
     let authState = {loggedIn:false,role:"guest"};
     const drawer = document.getElementById("drawer");
     const backdrop = document.getElementById("backdrop");
@@ -939,7 +966,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     }
     function navigate(page){
       if(!pages.includes(page)) return;
-      const guestAllowed=["home","login"];
+      const guestAllowed=["home","login","game"];
       if(!authState.loggedIn && !guestAllowed.includes(page)){
         page="login";
         showToast("Silakan login untuk mengakses fitur komunitas.");
@@ -2303,6 +2330,37 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       wrap.appendChild(src);guideBodyEl.replaceChildren(wrap);
       if(guideOpenItem){const el=document.getElementById("guide-item-"+guideOpenItem);guideOpenItem=null;if(el)setTimeout(()=>el.scrollIntoView({block:"start"}),30);}
     }
+
+    /* ===== Home: pilihan game ===== */
+    const GAMES=[
+      {key:"alchemia",name:"Alchemia Story",icon:"⚗",on:true,desc:"Guide, party finder, dan chat komunitas.",tools:[["guide","📖","Guide","Boss, item, drop, dan rune."],["party","⚔","Party Finder","Cari atau buat party run."],["global-chat","💬","Global Chat","Ngobrol dengan pemain lain."]]},
+      {key:"minecraft",name:"Minecraft",icon:"⛏",desc:"Dalam rancangan."},
+      {key:"roblox",name:"Roblox",icon:"▣",desc:"Dalam rancangan."},
+      {key:"mh",name:"Monster Hunter",icon:"⚔",desc:"Dalam rancangan."}
+    ];
+    function openGame(key){
+      const g=GAMES.find(x=>x.key===key);if(!g||!g.on)return;
+      const body=document.getElementById("gameBody"),hub=mk("div","game-hub");
+      hub.appendChild(mkBtn("← Kembali ke Home","btn btn-outline",()=>navigate("home")));
+      hub.appendChild(mk("h1","",g.name));
+      if(g.on){
+        hub.appendChild(mk("p","guide-note",g.desc));
+        g.tools.forEach(([pg,ic,t,d])=>{
+          const b=mk("button","home-feature-item");b.type="button";
+          const i=mk("span","home-feature-icon",ic),w=mk("div"),bb=mk("b","",t),pp=mk("p","",d);w.append(bb,pp);
+          b.append(i,w,mk("span","home-feature-status","Buka"));b.addEventListener("click",()=>navigate(pg));hub.appendChild(b);
+        });
+      }
+      body.replaceChildren(hub);navigate("game");
+    }
+    (function renderHomeGames(){
+      const box=document.getElementById("homeGames");if(!box)return;
+      GAMES.forEach(g=>{
+        const b=mk(g.on?"button":"div","home-game"+(g.on?" on":" soon"));if(g.on)b.type="button";
+        b.append(mk("span","gi",g.icon),mk("b","",g.name),mk("small","",g.desc),mk("span","home-feature-status",g.on?"Tersedia":"Next update"));
+        if(g.on)b.addEventListener("click",()=>openGame(g.key));box.appendChild(b);
+      });
+    })();
 
     renderJobChoices();
     renderChat();
