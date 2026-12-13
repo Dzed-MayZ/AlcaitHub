@@ -1,0 +1,2230 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#29132f">
+  <meta name="alcait-version" content="0.22-html-only">
+  <title>Alcait | Community Hub</title>
+  <style>
+:root {
+      --bg:#f7f8fa; --surface:#fff; --ink:#172033; --muted:#687386;
+      --line:#e7eaf0; --accent:#7c3aed; --accent-soft:#f1eafe;
+      --green:#16845b; --green-soft:#e9f7f0; --shadow:0 12px 35px rgba(25,35,55,.06);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    .topbar{height:68px;background:rgba(255,255,255,.94);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100% - 1120px)/2));position:sticky;top:0;z-index:20;backdrop-filter:blur(14px)}
+    .brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:-.4px}
+    .brand-mark{width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,#9b6af2,#6d28d9);display:grid;place-items:center;color:#fff;font-size:18px;box-shadow:0 5px 14px #6557d944}
+    .brand small{display:block;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:1.5px;margin-top:1px}
+    .top-actions{display:flex;align-items:center;gap:10px}
+    .icon-btn,.profile-btn{border:1px solid var(--line);background:#fff;color:var(--ink);height:42px;border-radius:12px}
+    .icon-btn{width:44px;font-size:21px}
+    .profile-btn{display:flex;align-items:center;gap:9px;padding:4px 12px 4px 5px;font-weight:650}
+    .profile-wrap{position:relative}
+    .profile-menu{position:absolute;right:0;top:50px;width:190px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:7px;box-shadow:0 14px 35px #10182820;display:none;z-index:40}
+    .profile-menu.open{display:block}
+    .profile-menu button{width:100%;text-align:left;padding:10px;border:0;background:transparent;border-radius:9px;color:var(--ink);font-size:13px;font-weight:650}
+    .profile-menu button:hover{background:var(--accent-soft);color:var(--accent)}
+    .auth-state{font-size:10px;color:var(--muted);padding:7px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
+    .avatar{width:32px;height:32px;border-radius:10px;background:#eceaff;color:var(--accent);display:grid;place-items:center;font-weight:800}
+    .layout{max-width:1120px;margin:30px auto;padding:0 18px;display:grid;grid-template-columns: minmax(0,1fr) 270px;gap:22px}
+    .content{min-width:0}
+    .page{display:none}.page.active{display:block}
+    .eyebrow{font-size:11px;letter-spacing:1.7px;text-transform:uppercase;color:var(--accent);font-weight:800}
+    h1{font-size:clamp(27px,5vw,38px);line-height:1.15;letter-spacing:-1.2px;margin:10px 0}
+    h2{font-size:20px;letter-spacing:-.5px;margin:0 0 14px}
+    p{color:var(--muted);line-height:1.7;margin:8px 0}
+    .hero{background:linear-gradient(120deg,#241342,#54258f 58%,#7c3aed);color:#fff;border-radius:24px;padding:30px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+    .hero:after{content:"✦";position:absolute;right:34px;top:18px;font-size:120px;color:#ffffff12;transform:rotate(14deg)}
+    .hero .eyebrow{color:#c9c3ff}.hero h1{max-width:580px}.hero p{color:#dedbf8;max-width:580px}
+    .hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+    .btn{border:0;border-radius:12px;padding:11px 16px;font-weight:750;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+    .btn-primary{background:var(--accent);color:#fff}.btn-light{background:#fff;color:#30296b}.btn-outline{background:#fff;border:1px solid var(--line);color:var(--ink)}
+    .hero .btn-primary{background:#fff;color:#30296b}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 24px}
+    .stat,.card,.side-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .stat{padding:17px}.stat strong{font-size:23px;display:block}.stat span{font-size:12px;color:var(--muted)}
+    .card{padding:22px;margin-bottom:16px}
+    .card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+    .card-head h2{margin:0}
+    .status{font-size:11px;font-weight:800;color:var(--green);background:var(--green-soft);padding:6px 9px;border-radius:99px}
+    .feature-list{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .feature{border:1px solid var(--line);border-radius:14px;padding:15px;display:flex;gap:12px}
+    .feature-icon{width:36px;height:36px;flex:0 0 36px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:17px}
+    .feature b{font-size:14px}.feature p{font-size:12px;margin:4px 0 0;line-height:1.5}
+    .notice{padding:15px;border-radius:14px;background:#f5f4ff;border:1px solid #e5e1ff;color:#4d467f;font-size:13px;line-height:1.6}
+    .sidebar{display:flex;flex-direction:column;gap:14px}
+    .side-card{padding:18px;height:max-content}.side-card h3{font-size:13px;margin:0 0 13px}
+    .side-link{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;color:#4e586a;font-size:13px;font-weight:650;cursor:pointer}
+    .side-link:hover,.side-link.active{background:var(--accent-soft);color:var(--accent)}
+    .side-link span{width:20px;text-align:center}
+    .beta-pill{display:inline-block;background:#fff2d8;color:#94600a;font-size:10px;font-weight:800;padding:5px 8px;border-radius:99px;letter-spacing:.5px}
+    .profile-head{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+    .avatar-lg{width:64px;height:64px;border-radius:18px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:25px;font-weight:800}
+    .profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .field{display:flex;flex-direction:column;gap:7px}.field label{font-size:12px;color:var(--muted);font-weight:700}
+    .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:11px;padding:12px;color:var(--ink);outline:none}
+    .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px #6557d91a}
+    .form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+    .empty{padding:35px 15px;text-align:center;border:1px dashed #d9deea;border-radius:14px;color:var(--muted)}
+    .chat-shell{display:grid;grid-template-columns:270px minmax(0,1fr);gap:12px;height:100%;min-height:0}
+    .chat-rooms{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fcfcfe;overflow:auto;min-height:0}
+    .room-heading{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;margin:3px 2px 10px}
+    .room-btn{width:100%;border:0;background:transparent;text-align:left;padding:10px;border-radius:10px;color:var(--ink);font-size:13px;font-weight:650;margin:2px 0}
+    .room-btn.active{background:var(--accent-soft);color:var(--accent)}
+    .chat-panel{border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:#fff}
+    .chat-top{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto}
+    .chat-top b{font-size:14px}.chat-top small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+    .chat-messages{padding:18px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;overflow:auto;background:#fbfbfd}
+    .message{max-width:min(78%,680px);align-self:flex-start;background:#fff;border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:10px 13px}
+    .message.mine{align-self:flex-end;background:var(--accent-soft);border-color:#e7dcff;border-radius:14px 4px 14px 14px}
+    .message-meta{font-size:11px;color:var(--muted);margin-bottom:5px;font-weight:750}
+    .message-actions{display:flex;gap:6px;margin-top:7px;justify-content:flex-end}
+    .msg-act{border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:700;padding:4px 6px;border-radius:7px;cursor:pointer}
+    .msg-act:hover{background:#f1ecfb;color:var(--accent)}
+    .msg-act.danger:hover{background:#fdecea;color:#b42318}
+    .modal-back{position:fixed;inset:0;background:rgba(20,10,40,.55);display:grid;place-items:center;z-index:80;padding:16px}
+    .modal-box{background:#fff;border-radius:16px;padding:18px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+    .modal-box h3{margin:0 0 8px}.modal-box textarea{width:100%;min-height:90px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+    .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+    .message-text{font-size:14px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
+    .chat-compose{padding:12px;border-top:1px solid var(--line);display:flex;gap:8px;flex:0 0 auto;background:#fff}
+    .chat-compose input{flex:1;min-width:0;border:1px solid var(--line);border-radius:11px;padding:12px 14px;outline:none}
+    .chat-compose input:focus{border-color:var(--accent)}
+    .chat-hint{font-size:10px;color:var(--muted);padding:0 13px 10px;flex:0 0 auto}
+    .mini-btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 9px;color:var(--accent);font-weight:800}
+    .community-create{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+    .community-create input{min-width:0;width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px}
+    .community-entry{border:1px solid var(--line);border-radius:11px;padding:9px;margin:7px 0;background:#fff}
+    .community-entry-title{font-size:12px;font-weight:800;overflow-wrap:anywhere}
+    .community-entry-meta{font-size:10px;color:var(--muted);margin:4px 0 7px}
+    .community-entry-actions{display:flex;gap:5px;flex-wrap:wrap}
+    .community-entry-actions button{font-size:10px;padding:6px 8px}
+    .chat-page-active{overflow:hidden}
+    .chat-page-active .layout{max-width:none;margin:0;padding:0;display:block}
+    .chat-page-active .content{height:calc(100dvh - 68px)}
+    .chat-page-active #page-global-chat{position:relative;height:100%;padding:12px 14px 14px;display:flex;flex-direction:column;min-height:0;gap:10px}
+    .chat-page-active #page-global-chat>.eyebrow,.chat-page-active #page-global-chat>h1,.chat-page-active #page-global-chat>p{display:none}
+    .chat-page-active #page-global-chat>section.card{flex:1;min-height:0;margin:0;padding:0;border-radius:14px;overflow:hidden}
+    .chat-page-active .chat-shell{height:100%;min-height:0}
+    .chat-page-active .bottom-nav{display:none}
+    .avatar img,.avatar-lg img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+    .avatar-lg{overflow:hidden}
+    .avatar-upload{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+    .avatar-upload input{font-size:12px;max-width:100%}
+    @media(max-width:700px){.chat-shell{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:8px}.chat-rooms{padding:8px;max-height:150px}.chat-room-list{display:flex;gap:6px;overflow:auto}.room-btn{white-space:nowrap;width:auto;flex:0 0 auto}.chat-page-active #page-global-chat{padding:8px}.chat-page-active .content{height:calc(100dvh - 68px)}.chat-page-active .chat-shell{grid-template-rows:auto minmax(0,1fr)}.chat-messages{padding:12px}.message{max-width:92%}.chat-compose .btn{padding:10px}.community-entry{min-width:180px}.chat-page-active .chat-rooms{max-height:155px}}
+    .drawer-backdrop{position:fixed;inset:0;background:#11182766;z-index:29;display:none}
+    .drawer{position:fixed;z-index:30;left:0;top:0;bottom:0;width:min(310px,85vw);background:#fff;padding:22px;transform:translateX(-105%);transition:.22s ease;box-shadow:15px 0 40px #10182820}
+    .drawer.open{transform:translateX(0)}.drawer-backdrop.open{display:block}
+    .drawer-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px}
+    .drawer .side-link{padding:13px 11px}
+    /* Guest: keep the interface focused on Home; account login stays in the profile menu. */
+    .guest-state #menuBtn,.guest-state .drawer,.guest-state .drawer-backdrop,
+    .guest-state .sidebar,.guest-state .bottom-nav{display:none!important}
+    .guest-state .layout{grid-template-columns:minmax(0,1fr)}
+    .bottom-nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(620px,calc(100% - 28px));display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:8px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 35px rgba(25,35,55,.14);z-index:25;backdrop-filter:blur(16px)}
+    .bottom-item{border:0;background:transparent;color:#7a8495;border-radius:12px;padding:8px 4px 7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10px;font-weight:750;min-width:0}
+    .bottom-item .nav-icon{font-size:19px;line-height:1.1}
+    .bottom-item.active{background:var(--accent-soft);color:var(--accent)}
+    .toast{position:fixed;bottom:94px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#172033;color:#fff;padding:12px 17px;border-radius:12px;font-size:13px;transition:.2s;z-index:50}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    footer{max-width:1120px;margin:0 auto;padding:0 18px 110px;color:#929aaa;font-size:11px;display:flex;justify-content:space-between;gap:10px}
+    @media(max-width:800px){.layout{grid-template-columns:1fr;margin:20px auto}.sidebar{display:none}.topbar{padding:0 14px}.profile-btn .profile-name{display:none}}
+
+    .developer-only{display:none!important}
+    body.developer-state .developer-only{display:flex!important}
+    body.developer-state .profile-menu .developer-only{display:block!important}
+    .dev-banner{background:linear-gradient(120deg,#17152b,#30205c 65%,#5835a4);color:#fff;border-radius:18px;padding:20px;margin-bottom:16px}
+    .dev-banner p{color:#d9d3f4;margin:5px 0 0;font-size:12px}
+    .dev-banner-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .dev-live{font-size:11px;font-weight:800;border-radius:99px;padding:6px 10px;background:#163e32;color:#9cf0c9}
+    .dev-stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:16px}
+    .dev-stat{background:#fff;border:1px solid var(--line);border-radius:15px;padding:15px;min-width:0}
+    .dev-stat small{display:block;color:var(--muted);font-size:11px;font-weight:700}
+    .dev-stat strong{display:block;font-size:22px;letter-spacing:-.5px;margin:7px 0 3px;overflow-wrap:anywhere}
+    .dev-stat .sub{font-size:10px;color:var(--muted);font-weight:500}
+    .dev-columns{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(250px,.8fr);gap:14px}
+    .dev-table-wrap{width:100%;overflow:auto}
+    .dev-table{width:100%;border-collapse:collapse;font-size:12px;min-width:440px}
+    .dev-table th,.dev-table td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+    .dev-table th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+    .dev-table td{color:#384254}
+    .dev-table code{font-size:11px;color:#6d28d9}
+    .dev-badge{display:inline-block;padding:4px 7px;border-radius:99px;background:#eaf7ef;color:#14734d;font-size:10px;font-weight:800}
+    .dev-badge.off{background:#f1f2f5;color:#70798a}
+    .dev-muted{font-size:11px;color:var(--muted)}
+    .dev-editor{background:#151724;border:1px solid #292d40;border-radius:14px;overflow:hidden}
+    .dev-editor-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 13px;background:#202337;color:#e8e9f3;font-size:11px}
+    .dev-editor textarea{width:100%;min-height:180px;resize:vertical;border:0;outline:0;background:#151724;color:#e9e7ff;padding:15px;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}
+    .dev-editor textarea:focus{box-shadow:inset 0 0 0 1px #8b5cf6}
+    .dev-editor-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 13px;background:#202337}
+    .dev-editor-actions small{color:#a9aec2;font-size:10px}
+    .dev-output{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+    .dev-output-head{padding:10px 12px;background:#f8f8fb;border-bottom:1px solid var(--line);font-size:11px;font-weight:800;display:flex;justify-content:space-between;gap:8px}
+    .dev-output-body{padding:12px;max-height:360px;overflow:auto}
+    .dev-output pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:#384254;margin:0}
+    .dev-output table{width:100%;border-collapse:collapse;font-size:11px;min-width:350px}
+    .dev-output th,.dev-output td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;max-width:240px;overflow-wrap:anywhere}
+    .dev-output th{background:#f8f8fb;color:var(--muted)}
+    .dev-recent{display:flex;flex-direction:column;gap:9px}
+    .dev-recent-item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}
+    .dev-recent-item:last-child{border-bottom:0}
+    .dev-note{padding:11px 13px;border-radius:11px;background:#f5f3ff;color:#5b4b88;font-size:11px;line-height:1.6;margin-top:12px}
+    .dev-error{color:#b42318!important}
+    @media(max-width:900px){.dev-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dev-columns{grid-template-columns:1fr}}
+    @media(max-width:520px){.dev-stats-grid{gap:8px}.dev-stat{padding:12px}.dev-stat strong{font-size:19px}.dev-stat small{font-size:10px}.dev-banner{padding:17px}.dev-editor textarea{min-height:155px;font-size:12px}}
+
+    @media(max-width:520px){.hero{padding:23px 20px}.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:19px}.stat span{font-size:10px}.feature-list,.profile-grid{grid-template-columns:1fr}.card{padding:17px}.layout{padding:0 13px}.brand{font-size:14px}.bottom-nav{bottom:9px}.bottom-item{font-size:9px}}
+
+
+    /* Alcait v0.13: restrained visual system, fewer template-like effects. */
+    :root{
+      --bg:#f5f5f7;--surface:#fff;--ink:#20202a;--muted:#747482;
+      --line:#e4e3e9;--accent:#7041a6;--accent-soft:#f1ebf8;
+      --green:#26734d;--green-soft:#eaf4ee;--shadow:none;--radius:12px;
+    }
+    body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);letter-spacing:0}
+    .topbar{height:62px;background:#fff;border-bottom:1px solid #dedde4;backdrop-filter:none;padding-left:max(16px,calc((100% - 1120px)/2));padding-right:max(16px,calc((100% - 1120px)/2))}
+    .brand{gap:9px;letter-spacing:0}.brand-mark{width:32px;height:32px;border-radius:8px;background:#7041a6;box-shadow:none;font-size:16px}
+    .brand small{letter-spacing:1.1px;font-size:9px;color:#777482}
+    .icon-btn,.profile-btn{height:38px;border-radius:8px;border-color:#e2e0e7}
+    .icon-btn{width:40px}.profile-btn{font-size:13px}
+    .avatar{border-radius:8px;background:#f1ebf8;color:#7041a6}
+    .layout{max-width:1120px;margin:25px auto;gap:20px}
+    .eyebrow{font-size:10px;letter-spacing:1.25px;color:#7041a6}
+    h1{font-size:clamp(26px,4.5vw,34px);letter-spacing:-.8px;font-weight:750}
+    h2{font-size:18px;letter-spacing:-.25px;font-weight:700}
+    p{line-height:1.65}
+    .hero{background:#fff;color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:27px 28px;box-shadow:none}
+    .hero:after{display:none}.hero .eyebrow{color:#7041a6}.hero h1{max-width:600px}.hero p{color:#6d6b78;max-width:590px}
+    .hero .btn-primary{background:#7041a6;color:#fff}.btn{border-radius:8px;padding:10px 14px;font-size:13px;font-weight:700}
+    .btn-primary{background:#7041a6}.btn-light,.btn-outline{border:1px solid #dedde5;background:#fff;color:#34313c}
+    .stats{gap:10px;margin:14px 0 20px}.stat,.card,.side-card{border-radius:11px;box-shadow:none;border-color:var(--line)}
+    .stat{padding:14px 15px}.stat strong{font-size:20px;letter-spacing:-.3px}.stat span{font-size:11px}
+    .card{padding:19px;margin-bottom:13px}.card-head{margin-bottom:12px}
+    .status,.beta-pill{border-radius:6px;letter-spacing:.2px;font-size:10px;padding:5px 7px}
+    .feature-list{gap:9px}.feature{border-radius:9px;padding:13px;gap:10px}.feature-icon{width:31px;height:31px;flex-basis:31px;border-radius:8px;background:#f1ebf8;color:#7041a6}
+    .feature b{font-size:13px}.feature p{font-size:11px}
+    .notice{border-radius:9px;background:#f7f4fa;border:1px solid #e9e1f0;color:#51445f;font-size:12px}
+    .side-card{padding:15px}.side-link{border-radius:8px;font-size:12px;padding:9px}.side-link:hover,.side-link.active{background:#f1ebf8;color:#7041a6}
+    .profile-menu{border-radius:9px;box-shadow:0 8px 24px #19132614}.profile-menu button{border-radius:7px}
+    .profile-head{gap:13px}.avatar-lg{border-radius:12px;background:#f1ebf8;color:#7041a6}
+    .field input,.field select,.field textarea,.chat-compose input,.community-create input{border-radius:8px;border-color:#dedde5}
+    .field input:focus,.field select:focus,.field textarea:focus{border-color:#7041a6;box-shadow:0 0 0 2px #7041a61a}
+    .chat-rooms{background:#faf9fb;border-radius:10px;border-color:var(--line)}
+    .chat-panel{border-radius:10px}.chat-top{padding:12px 14px}.chat-messages{background:#faf9fb}
+    .room-btn{border-radius:7px;font-size:12px}.room-btn.active{background:#f1ebf8;color:#7041a6}
+    .message{border-radius:4px 10px 10px 10px;box-shadow:none}.message.mine{background:#f1ebf8;border-color:#e5d9f0;border-radius:10px 4px 10px 10px}
+    .mini-btn{border-radius:7px;color:#7041a6}.community-entry{border-radius:8px}
+    .drawer{box-shadow:8px 0 25px #19132618}.drawer .side-link{border-radius:8px}
+    .bottom-nav{width:min(590px,calc(100% - 28px));bottom:12px;padding:6px;background:#fff;border:1px solid #dedde5;border-radius:12px;box-shadow:0 4px 16px #19132612;backdrop-filter:none}
+    .bottom-item{border-radius:8px;font-size:10px}.bottom-item.active{background:#f1ebf8;color:#7041a6}
+    .toast{border-radius:8px;background:#292532}
+    .dev-banner{background:#292532;border-radius:11px;box-shadow:none}.dev-stat{border-radius:9px}.dev-editor{border-radius:9px}
+    .dev-note{border-radius:8px;background:#f7f4fa;color:#51445f}
+    footer{font-size:10px}
+    .chat-page-active .content{height:calc(100dvh - 62px)}
+    @media(max-width:800px){.layout{margin:17px auto}.topbar{padding:0 13px}}
+    @media(max-width:520px){
+      .hero{padding:21px 18px}.hero h1{font-size:27px}.hero-actions{margin-top:17px}
+      .stats{gap:7px}.stat{padding:11px 10px}.stat strong{font-size:17px}.stat span{font-size:9px}
+      .card{padding:15px}.layout{padding:0 12px}.feature-list{grid-template-columns:1fr}
+      .bottom-nav{bottom:8px}.bottom-item{font-size:9px}.chat-page-active .content{height:calc(100dvh - 62px)}
+    }
+
+    /* Keep primary navigation available while chatting. Reserve space so it never covers the composer. */
+    .chat-page-active .bottom-nav{display:grid}
+    .chat-page-active .content{height:calc(100dvh - 138px)}
+    @media(max-width:520px){
+      .chat-page-active .content{height:calc(100dvh - 134px)}
+      .chat-page-active #page-global-chat{padding-bottom:8px}
+    }
+
+
+    /* Alcait v0.15 · Alchemy Story fantasy parchment visual direction */
+    :root{
+      --bg:#d9c29a;--surface:#f7e9c9;--ink:#432d22;--muted:#80664d;
+      --line:#b99a68;--accent:#57265f;--accent-soft:#ead9e8;
+      --green:#3f7854;--green-soft:#e2ecd9;--shadow:0 5px 13px #4a2c1c24;--radius:9px;
+      --gold:#d4b36d;--deep:#28122f;--paper:#f6e8c7;--wood:#573322;
+    }
+    *{scrollbar-color:#b99a68 #ead9bd}
+    body{
+      color:var(--ink);font-family:Georgia,"Palatino Linotype",serif;
+      background-color:#d5bd91;
+      background-image:radial-gradient(ellipse at 50% 0%,#f4e7c7 0,#e4cfaa 54%,#c6a779 100%);
+      background-attachment:fixed;
+    }
+    .topbar{
+      height:82px;padding:0 max(18px,calc((100% - 1180px)/2));
+      color:#f4dfaa;background:linear-gradient(100deg,#24102b,#35163d 50%,#24102b);
+      border:0;border-bottom:3px double #b99a5d;box-shadow:0 4px 12px #28142a55;
+    }
+    .topbar:before,.topbar:after{content:"✧";position:absolute;top:17px;color:#c9a75f;font-size:35px;opacity:.8}
+    .topbar:before{left:14px}.topbar:after{right:14px}
+    .brand{gap:12px;color:#f1d58c;font-family:Georgia,serif;font-size:25px;letter-spacing:2px;text-shadow:0 2px 4px #09050b}
+    .brand-mark{width:47px;height:47px;border-radius:50%;border:2px solid #c7a65e;background:radial-gradient(circle,#68436b,#28132e 72%);color:#f4d78d;box-shadow:inset 0 0 0 3px #38203b,0 0 0 1px #e3c77d;font-size:26px}
+    .brand small{color:#d6bd82;font:9px/1.3 Georgia,serif;letter-spacing:1.2px}
+    .icon-btn,.profile-btn{background:#3b1b43;color:#f5dfaa;border:1px solid #b28e51;border-radius:7px;box-shadow:inset 0 0 0 1px #684b52}
+    .profile-btn{font-family:Georgia,serif}.avatar{border-radius:50%;background:#d9c18a;color:#432d22;border:2px solid #b99554}
+    .profile-menu{background:#f6e8c7;border:1px solid #a98955;border-radius:7px;color:#432d22}
+    .profile-menu button{color:#432d22}.profile-menu button:hover{background:#ead9b8;color:#57265f}
+    .auth-state{color:#80664d;border-color:#d4bd92}
+    .layout{max-width:1180px;margin:22px auto 30px;gap:18px}
+    .content{min-width:0}
+    .page{color:var(--ink)}
+    .eyebrow{color:#805b31;font:700 10px Georgia,serif;letter-spacing:2px}
+    h1,h2,h3{font-family:Georgia,"Palatino Linotype",serif;color:#4c3022;text-shadow:0 1px #fff8e8}
+    h1{font-size:clamp(27px,4vw,37px);letter-spacing:0;font-weight:700}
+    h2{font-size:20px;letter-spacing:0}
+    p{color:#765d43;line-height:1.55}
+    .hero{
+      position:relative;isolation:isolate;overflow:hidden;text-align:center;
+      color:#4a3021;background:linear-gradient(135deg,#f9edcf,#ead5a9 50%,#f8eacb);
+      border:5px double #a9854d;border-radius:8px;padding:30px 28px 25px;
+      box-shadow:0 8px 0 #563323,0 11px 18px #44281e45;
+    }
+    .hero:before{content:"✧  ❧  ✧";position:absolute;inset:8px;border:1px solid #c3a46d;outline:1px solid #e3cc9e;outline-offset:4px;color:#b18b50;font-size:19px;letter-spacing:18px;pointer-events:none;z-index:-1}
+    .hero:after{content:"☽";position:absolute;right:20px;top:7px;font:90px Georgia,serif;color:#8b6a8b18;transform:rotate(-18deg)}
+    .hero .eyebrow{color:#8a6335}.hero h1{max-width:none;font-size:clamp(28px,4vw,40px);margin:10px 0;color:#4c3022}
+    .hero p{max-width:680px;margin:8px auto;color:#654b36;font-size:15px}
+    .hero-actions{justify-content:center;margin-top:20px}
+    .btn{font-family:Georgia,serif;border-radius:5px;padding:11px 17px;font-weight:700;letter-spacing:.2px;box-shadow:0 2px 0 #3e251e}
+    .btn-primary,.hero .btn-primary{
+      color:#f8e8b8;background:linear-gradient(#71406d,#3d1d49);border:2px solid #c5a15d;
+      box-shadow:inset 0 0 0 1px #4a2a4c,0 2px 0 #3b251b;text-shadow:0 1px #1d1020;
+    }
+    .btn-light,.btn-outline{color:#4b3022;background:linear-gradient(#fff4d8,#e8d2a7);border:2px solid #b38d50}
+    .btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+    .stats{gap:8px;margin:19px 0 23px}
+    .stat,.card,.side-card,.dev-stat{
+      background:linear-gradient(145deg,#fff2d6,#efddb8);border:1px solid #b99a68;
+      border-radius:7px;box-shadow:0 3px 7px #5a3a2220,inset 0 0 0 2px #f9edcf;
+    }
+    .stat{padding:13px 15px;text-align:center}.stat strong{font:700 20px Georgia,serif;color:#5b3b27}.stat span{color:#826749;font-size:11px}
+    .card{padding:19px;margin-bottom:15px;position:relative}
+    .card:before{content:"";position:absolute;inset:5px;border:1px solid #d9c49a;border-radius:4px;pointer-events:none}
+    .card-head{position:relative}.card-head h2{margin:0}
+    .status,.beta-pill{background:#e5d2a9;color:#71512d;border:1px solid #c5a36b;border-radius:3px;font:700 10px Georgia,serif;letter-spacing:.6px;padding:5px 8px}
+    .feature-list{gap:10px}.feature{background:#f9edcf;border:1px solid #c8ac78;border-radius:5px;padding:13px;box-shadow:inset 0 0 0 2px #fff5dc}
+    .feature-icon{border-radius:50%;background:#e5d4ae;color:#5b3160;border:1px solid #b38c55}
+    .feature b{color:#4c3022;font-family:Georgia,serif}.feature p{color:#80664d}
+    .notice{background:#eee0bd;border:1px solid #c4a777;border-radius:5px;color:#61492f}
+    .sidebar{gap:12px}.side-card{padding:16px}.side-card h3{color:#64442b;font-size:14px;border-bottom:1px solid #cbb184;padding-bottom:8px}
+    .side-link{color:#654b36;border-radius:4px;font-family:Georgia,serif}.side-link:hover,.side-link.active{background:#e9d8b5;color:#57265f;box-shadow:inset 3px 0 #75436f}
+    .profile-head{align-items:center}.avatar-lg{border-radius:50%;background:radial-gradient(circle,#f5e8c5,#d9c18e);border:3px double #ad8952;color:#5b3160;overflow:hidden}
+    .field label{color:#765d43}.field input,.field select,.field textarea,.chat-compose input,.community-create input{background:#fff5df;border:1px solid #c5a979;border-radius:4px;color:#4b3022}
+    .field input:focus,.field select:focus,.field textarea:focus{border-color:#81568a;box-shadow:0 0 0 2px #81568a24}
+    .empty{border:1px dashed #b99a68;border-radius:5px;color:#80664d}
+    .chat-rooms{background:#edddb9;border:1px solid #b99a68;border-radius:6px}
+    .room-heading{font-family:Georgia,serif;color:#65462e}.room-btn{color:#5b402b;border-radius:4px;font-family:Georgia,serif}
+    .room-btn.active{background:#e0cba0;color:#57265f;box-shadow:inset 3px 0 #75436f}
+    .chat-panel{background:#f8ebcd;border:1px solid #a98a59;border-radius:6px}
+    .chat-top{background:linear-gradient(#5d3827,#3e251d);color:#f5dfaa;border-bottom:2px solid #bd995a}
+    .chat-top b{color:#f5dfaa;font-family:Georgia,serif}.chat-top small{color:#e1c99b}
+    .chat-messages{background:repeating-linear-gradient(0deg,#f5e7c8,#f5e7c8 31px,#f1e0bd 32px);}
+    .message{background:#fff2d6;border:1px solid #d0b88a;color:#493322;border-radius:3px 9px 9px 9px;box-shadow:0 2px 3px #5a3a2214}
+    .message.mine{background:#ead9e8;border-color:#c5a3c0;color:#432d42;border-radius:9px 3px 9px 9px}
+    .message-meta{color:#876c4b}.message-text{color:#493322}
+    .chat-compose{background:#ead8b2;border-top:1px solid #c0a071}
+    .chat-compose input{background:#fff5df}.chat-hint{background:#ead8b2;color:#826749}
+    .mini-btn{background:#f8e8c6;border:1px solid #b99a68;color:#57265f;border-radius:4px}
+    .community-entry{background:#fff0d1;border:1px solid #c6a979;border-radius:5px}
+    .community-entry-title{color:#4c3022}.community-entry-meta{color:#80664d}
+    .drawer{background:#f5e7c7;border-right:3px double #b99a68}.drawer-top{color:#4c3022}
+    .bottom-nav{
+      width:min(720px,calc(100% - 22px));bottom:8px;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;
+      padding:7px;background:linear-gradient(100deg,#24102b,#35163d 50%,#24102b);
+      border:3px double #b99a5d;border-radius:7px;box-shadow:0 4px 15px #26152c55;
+    }
+    .bottom-item{color:#d6bd82;border-radius:4px;padding:7px 3px;font:11px Georgia,serif;gap:3px}
+    .bottom-item .nav-icon{font-size:21px;color:#e4c477}.bottom-item.active{background:#5a3560;color:#ffe5a1;box-shadow:inset 0 0 0 1px #b89458}
+    .toast{background:#38203d;border:1px solid #c5a15d;color:#f8e8b8;border-radius:5px}
+    footer{color:#72583c}
+    .dev-banner{background:linear-gradient(110deg,#29142f,#4a2852);border:2px solid #b99a5d;border-radius:6px;color:#f5dfaa}
+    .dev-banner h1,.dev-banner p{color:#f5dfaa;text-shadow:none}.dev-live{border-radius:3px}
+    .dev-stat{background:#f5e7c7;border-radius:5px}.dev-stat small,.dev-stat .sub{color:#80664d}
+    .dev-editor{border:1px solid #b99a68;border-radius:5px}.dev-output{border-color:#b99a68;border-radius:5px}
+    .dev-output-head{background:#edddb9;border-color:#c4a777;color:#4c3022}.dev-output pre{color:#4c3022}
+    .dev-note{background:#eee0bd;border:1px solid #c4a777;border-radius:5px;color:#61492f}
+    .dev-table th,.dev-table td{border-color:#d5bf96}.dev-table th{color:#80664d}.dev-table td{color:#493322}
+    .profile-menu{background:#f6e8c7}
+    .chat-page-active .content{height:calc(100dvh - 148px)}
+    @media(max-width:800px){
+      .topbar{height:70px;padding:0 13px}.topbar:before{display:none}.topbar:after{right:8px;top:13px;font-size:28px}
+      .brand{font-size:21px}.brand-mark{width:41px;height:41px}.layout{margin:14px auto 22px;padding:0 11px}.sidebar{display:none}
+    }
+    @media(max-width:520px){
+      body{background-attachment:scroll}.topbar{height:66px}.brand{font-size:19px;gap:8px}.brand small{font-size:7px;letter-spacing:.8px}.brand-mark{width:37px;height:37px;font-size:21px}
+      .top-actions{gap:6px}.icon-btn{width:35px;height:35px}.profile-btn{height:35px;padding:3px 7px 3px 4px}.profile-btn .profile-name{display:none}
+      .layout{margin:10px auto 20px;padding:0 8px}.hero{padding:23px 16px 20px;border-width:4px}.hero:before{inset:6px}.hero h1{font-size:27px;line-height:1.15}.hero p{font-size:13px}.hero-actions{gap:8px}.btn{padding:9px 11px;font-size:12px}
+      .stats{gap:6px;margin:16px 0}.stat{padding:10px 5px}.stat strong{font-size:16px}.stat span{font-size:9px}
+      .card{padding:15px 12px;margin-bottom:12px}.feature-list{grid-template-columns:1fr}.feature{padding:11px}.profile-grid{grid-template-columns:1fr 1fr;gap:10px}
+      .bottom-nav{bottom:5px;width:calc(100% - 12px);padding:5px 3px;gap:2px}.bottom-item{font-size:9px;padding:6px 1px}.bottom-item .nav-icon{font-size:18px}
+      .chat-page-active .content{height:calc(100dvh - 132px)}.chat-page-active #page-global-chat{padding:7px 7px 5px}.chat-page-active #page-global-chat>section.card{border-radius:5px}
+      .chat-page-active .chat-shell{grid-template-rows:auto minmax(0,1fr)}.chat-page-active .chat-rooms{max-height:125px}.chat-compose{padding:8px}.chat-compose input{padding:10px}.chat-compose .btn{padding:9px}
+      .dev-stats-grid{gap:7px}.dev-stat{padding:10px}.dev-stat strong{font-size:17px}
+    }
+    @media(max-width:360px){.brand small{letter-spacing:.3px}.bottom-item{font-size:8px}.bottom-item .nav-icon{font-size:16px}.hero-actions{flex-direction:column}.hero-actions .btn{width:100%}}
+
+
+    /* v0.16: Home composition follows the supplied Alchemia Story reference layout. */
+    body.home-reference .layout{display:block;max-width:1000px;margin:18px auto 34px;padding:0 18px}
+    body.home-reference .sidebar{display:none}
+    body.home-reference .content{width:100%}
+    .alcait-book-hero{position:relative;display:grid;grid-template-columns:1fr;min-height:330px;padding:18px 22px 22px;background:linear-gradient(90deg,#f8ebcb,#e8d4ad 50%,#f8ebcb);border:7px double #8e6d43;border-radius:9px;box-shadow:0 7px 0 #492a24,0 12px 22px #452d2038;overflow:hidden;text-align:center}
+    .alcait-book-hero:before{content:"";position:absolute;inset:9px;border:1px solid #c3a46d;outline:1px solid #e2c998;outline-offset:3px;pointer-events:none}
+    .book-art{height:172px;max-width:760px;width:100%;margin:0 auto 6px;border:4px double #9d8052;border-radius:5px;background:radial-gradient(ellipse at 50% 70%,#f3d99a 0,#9a7b75 25%,#40334f 67%,#241c35 100%);position:relative;overflow:hidden;box-shadow:inset 0 0 0 4px #e6d2a7}
+    .book-art:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1d182a55,transparent 28%,transparent 70%,#1d182a55),linear-gradient(0deg,#241a2b99,transparent 58%)}
+    .book-art-scene{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#f6d58e;text-shadow:0 2px 5px #171023;font-size:76px}
+    .scene-moon{position:absolute;right:18%;top:4px;font-size:55px;color:#f8e7b8}.scene-castle{position:absolute;left:14%;bottom:14px;font-size:95px;color:#4b3a58}.scene-tower{position:absolute;right:15%;bottom:12px;font-size:82px;color:#58445b}.scene-bottle{position:absolute;bottom:7px;font-size:48px;color:#d4b1c8;z-index:2}.bottle-one{left:27%}.bottle-two{left:36%;font-size:37px;color:#9fc28d}.scene-spark{position:absolute;top:17px;left:12%;font-size:14px;letter-spacing:8px;color:#ffe8a6}
+    .book-copy{position:relative;z-index:1}.book-kicker{font-size:10px;letter-spacing:2px;color:#987342;font-weight:700}.book-copy h1{font-size:clamp(27px,4vw,39px);margin:7px 0 2px;color:#4a3021}.book-copy p{margin:0 auto;color:#604832;font-size:15px}.book-copy .hero-actions{margin-top:15px}
+    .world-status-strip{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:17px 0 22px;padding:10px 14px;background:linear-gradient(#fff2d6,#e8d3a8);border:2px solid #b99a68;border-radius:30px;box-shadow:inset 0 0 0 2px #fff8e6,0 3px 7px #4a2c1c18;font-size:13px;color:#604832}.world-status-strip b{color:#39754b}.online-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#4c9a66;margin-right:5px}.status-separator{color:#b38d50}
+    .home-section{margin:20px 0 24px}.ornament-heading{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 13px;color:#8f7046}.ornament-heading:before,.ornament-heading:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#b99a68)}.ornament-heading:after{transform:scaleX(-1)}.ornament-heading span{font-size:20px}.ornament-heading h2{font-size:17px;margin:0;color:#553824;white-space:nowrap}.ornament-heading small{font:700 9px Georgia,serif;color:#987342;border:1px solid #c5a36b;padding:3px 5px;border-radius:3px}
+    .party-preview-card{display:flex;align-items:center;gap:14px;padding:13px 16px;background:linear-gradient(110deg,#fff1d3,#ead6ae);border:1px solid #b99a68;border-radius:8px;box-shadow:inset 0 0 0 2px #fff8e6,0 3px 8px #4a2c1c18}.party-emblem{width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;border:4px double #b28d50;border-radius:50%;background:radial-gradient(circle,#f9e9bf,#c8a66d);font-size:32px;color:#58314f}.party-preview-copy{flex:1;min-width:0}.party-preview-copy b{font-size:16px;color:#4c3022}.party-preview-copy p{font-size:12px;margin:3px 0 7px}.party-tags{display:flex;gap:5px}.party-tags i{font-style:normal;font-size:10px;background:#e5d2ad;padding:3px 7px;border:1px solid #c9ae7e;color:#725337;border-radius:3px}
+    .job-emblem-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;overflow-x:auto;padding:4px 2px 8px}.job-emblem{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;color:#553824;font-size:12px}.job-shield{width:55px;height:62px;display:grid;place-items:center;clip-path:polygon(50% 0,94% 15%,88% 72%,50% 100%,12% 72%,6% 15%);border:0;outline:2px solid #b48f52;background:linear-gradient(145deg,#f7e8bd,#a98751);font-size:27px;text-shadow:0 1px #fff}.job-shield:after{content:"";position:absolute}.job-shield.warrior{color:#f4d8b0;background:linear-gradient(145deg,#a84e40,#572c35)}.job-shield.mage{color:#f4dfad;background:linear-gradient(145deg,#4c5b9c,#282d5d)}.job-shield.archer{color:#e3e9bd;background:linear-gradient(145deg,#4d8a59,#214b3d)}.job-shield.cleric{color:#d9e9e9;background:linear-gradient(145deg,#4d8995,#254c60)}.job-shield.alchemist{color:#f0d9fa;background:linear-gradient(145deg,#8551a0,#42224e)}.job-shield.assassin{color:#ead9ed;background:linear-gradient(145deg,#59466d,#261d3a)}
+    .home-chat-preview{border:5px double #a57b4b;border-radius:26px 26px 7px 7px;background:#f2dfb8;overflow:hidden;box-shadow:0 4px 0 #4c2d20}.wood-chat-heading{padding:10px 18px;background:linear-gradient(#75482f,#43261d);border-bottom:2px solid #bd995a;color:#f4dfa9;font-size:15px;font-weight:700;letter-spacing:.5px}.wood-chat-heading span{color:#e5c77e;margin-right:7px}.wood-chat-heading small{font-size:9px;color:#d5bd8d;margin-left:6px}.home-chat-body{padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}.chat-preview-empty{font-size:13px;margin:0;color:#75583a}
+    .home-community-entry{text-align:center;padding:8px 12px 20px}.home-community-entry>p{font-size:13px;margin:0 0 12px}
+    body.home-reference .bottom-nav{width:min(760px,calc(100% - 22px));grid-template-columns:repeat(5,minmax(0,1fr))}
+    @media(max-width:600px){body.home-reference .layout{margin:10px auto 20px;padding:0 8px}.alcait-book-hero{min-height:0;padding:13px 12px 18px;border-width:5px}.book-art{height:135px}.book-art-scene{font-size:58px}.scene-castle{font-size:74px}.scene-tower{font-size:66px}.scene-moon{font-size:42px}.book-copy h1{font-size:26px}.book-copy p{font-size:12px;line-height:1.45}.book-kicker{font-size:8px;letter-spacing:1px}.book-copy .hero-actions{margin-top:12px}.book-copy .hero-actions .btn{width:auto;flex:1}.world-status-strip{gap:6px;margin:13px 0 18px;padding:9px 8px;font-size:10px}.ornament-heading{gap:6px}.ornament-heading h2{font-size:13px}.ornament-heading span{font-size:15px}.party-preview-card{gap:9px;padding:10px}.party-emblem{width:48px;height:48px;flex-basis:48px;font-size:25px}.party-preview-copy b{font-size:13px}.party-preview-copy p{font-size:10px}.party-preview-card>.btn{font-size:10px;padding:8px 9px;white-space:nowrap}.job-emblem-row{grid-template-columns:repeat(6,58px);justify-content:space-between;gap:4px}.job-shield{width:47px;height:54px;font-size:23px}.job-emblem{font-size:10px}.home-chat-body{padding:12px;align-items:flex-start;flex-direction:column}.home-chat-body .btn{align-self:flex-end}.wood-chat-heading{font-size:13px;padding:9px 14px}.home-section{margin:16px 0 20px}}
+    @media(min-width:900px){.alcait-book-hero{max-width:900px;margin:0 auto}.book-art{height:190px}.party-preview-card{max-width:100%}}
+
+/* Job class selector: rank-based Alchemia Story profile UI */
+.job-picker{border:1px solid #d8c8a4;background:linear-gradient(145deg,#fffdf6,#f3ead5);border-radius:14px;padding:12px;box-shadow:inset 0 1px 0 #fff}
+.job-rank-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.job-rank-tab{border:1px solid #cdbb94;background:#eee3ca;color:#5b4527;border-radius:8px;padding:9px 5px;font-size:12px;font-weight:800}
+.job-rank-tab.active{background:#392344;border-color:#392344;color:#fff;box-shadow:0 3px 0 #b18b4e}
+.job-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:270px;overflow:auto;padding:2px}
+.job-choice{min-height:43px;border:1px solid #d8c7a2;background:#fffaf0;color:#493a2b;border-radius:8px;padding:8px 6px;font-size:11px;font-weight:750;line-height:1.25;overflow-wrap:anywhere}
+.job-choice:hover{border-color:#9c7840;background:#f7edda}
+.job-choice.selected{background:#e9ddf1;border:2px solid #6e477f;color:#422650;padding:7px 5px}
+.job-selection-note{font-size:11px;color:#796746;margin-top:10px;min-height:16px}
+.level-limit-label{display:inline-block;margin-left:5px;padding:2px 7px;border-radius:20px;background:#eee3ca;color:#684d27;font-size:10px;font-weight:800}
+.profile-job-panel{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.job-rank-pill{display:inline-flex;border:1px solid #d6c39d;border-radius:20px;padding:3px 9px;background:#f4ead4;color:#684d27;font-size:10px;font-weight:800}
+.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+@media(max-width:520px){.job-rank-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.job-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:300px}.job-rank-tab{padding:10px 5px}}
+
+/* v0.19 interaction reliability */
+.job-picker{position:relative;isolation:isolate}
+.job-rank-tab,.job-choice{position:relative;z-index:1;cursor:pointer;touch-action:manipulation;pointer-events:auto}
+.job-rank-tab:focus-visible,.job-choice:focus-visible,#registerBackBtn:focus-visible{outline:3px solid #9b7747;outline-offset:2px}
+.job-choice-grid{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
+/* HTML-only build: preserve native hidden behavior and reliable touch targets */
+[hidden]{display:none!important}
+button{ -webkit-tap-highlight-color:transparent }
+.job-rank-tab,.job-choice,#registerBackBtn{touch-action:manipulation;cursor:pointer}
+
+  
+    /* v0.22: simplified announcement-only home */
+    .home-announcement-wrap{max-width:820px;margin:10px auto 36px;padding:clamp(15px,3vw,28px);background:linear-gradient(160deg,#fffdf8,#f6f0e5);border:1px solid #e5d8bd;border-radius:18px;box-shadow:0 12px 30px rgba(43,31,56,.07)}
+    .home-announcement-top{display:flex;align-items:center;gap:15px;padding:3px 2px 22px;border-bottom:1px solid #e8dfce}
+    .home-brand-mark{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#382044,#6e4380);color:#f7dfaa;font-family:Georgia,serif;font-size:29px;font-weight:800;box-shadow:inset 0 0 0 2px #c5a66b}
+    .home-announcement-kicker{font-size:10px;letter-spacing:2px;font-weight:850;color:#856a45}
+    .home-announcement-top h1{margin:4px 0;font-size:clamp(24px,5vw,34px);color:#30213c}
+    .home-announcement-top p{margin:0;color:#777080;font-size:13px}
+    .home-beta-card{margin-top:20px;padding:19px 20px;border-radius:14px;background:linear-gradient(135deg,#35213f,#4b3158);color:#fff;box-shadow:0 8px 18px #39234224}
+    .home-beta-heading{display:flex;align-items:center;gap:9px;font-size:10px;letter-spacing:1.5px;font-weight:850;color:#e8d9ba}
+    .home-beta-tag{padding:4px 8px;border:1px solid #d9bd7c;border-radius:20px;color:#f5d994;font-size:9px;letter-spacing:1px}
+    .home-beta-card h2{margin:13px 0 8px;font-size:21px;color:#fff4dc}
+    .home-beta-card p{max-width:650px;margin:0;color:#e3dce8;font-size:13px;line-height:1.65}
+    .home-beta-note{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:13px;border-top:1px solid #ffffff24;color:#f2e5c8;font-size:11px}
+    .home-note-dot{width:7px;height:7px;border-radius:50%;background:#e7c779;box-shadow:0 0 0 4px #e7c77922}
+    .home-upcoming{margin-top:24px}
+    .home-upcoming-heading{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+    .home-heading-symbol{color:#9b7942;font-size:20px}
+    .home-upcoming-heading h2{margin:0;color:#382744;font-size:17px}
+    .home-feature-list{display:grid;gap:9px}
+    .home-feature-item{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:11px;padding:13px;border:1px solid #e9dfce;border-radius:12px;background:#fffdf9}
+    .home-feature-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:#f0e8f4;color:#62446f;font-size:17px}
+    .home-feature-item b{display:block;color:#3a2b43;font-size:13px}
+    .home-feature-item p{margin:3px 0 0;color:#817988;font-size:11px;line-height:1.45}
+    .home-feature-status{padding:5px 8px;border-radius:20px;background:#f2edf5;color:#725b7c;font-size:9px;font-weight:750;white-space:nowrap}
+    .home-announcement-footer{margin:20px 0 0;text-align:center;color:#988c9b;font-size:9px;letter-spacing:1px;font-weight:750}
+    .home-announcement-footer span{padding:0 5px;color:#b69b69}
+    @media(max-width:520px){.home-announcement-wrap{margin:4px auto 28px;padding:14px;border-radius:14px}.home-announcement-top{gap:11px;padding-bottom:17px}.home-brand-mark{width:46px;height:46px;flex-basis:46px;font-size:25px}.home-beta-card{padding:16px}.home-beta-card h2{font-size:18px}.home-feature-item{grid-template-columns:34px minmax(0,1fr);gap:9px;padding:11px}.home-feature-icon{width:33px;height:33px}.home-feature-status{grid-column:2;justify-self:start;margin-top:-3px}.home-feature-item p{font-size:10px}}
+
+  </style>
+<style>
+/* v0.22b: rapiin profil + job picker */
+#page-profile>h1,#page-edit>h1{margin:0 0 14px;font-size:22px}
+#page-profile .card,#page-edit .card{max-width:640px}
+#page-profile .profile-head{gap:14px;margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+#page-profile .avatar-lg{width:76px;height:76px;flex:0 0 76px;font-size:30px}
+.profile-head-text{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.profile-head-text h2{margin:0;font-size:20px;line-height:1.2;overflow-wrap:anywhere}
+#page-profile .profile-stats{grid-template-columns:1fr 1fr;gap:10px}
+.stat-tile{border:1px solid var(--line);background:rgba(255,255,255,.45);border-radius:12px;padding:12px 14px;min-width:0}
+.stat-tile label{display:block;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:4px}
+.stat-tile p{margin:0;font-size:16px;font-weight:800;overflow-wrap:anywhere}
+.stat-wide{grid-column:1/-1}
+#page-profile .form-actions{margin-top:16px}
+#page-edit .avatar-upload{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line);gap:14px;flex-wrap:nowrap}
+#page-edit .avatar-upload .avatar-lg{width:68px;height:68px;flex:0 0 68px}
+#page-edit .avatar-upload .field{min-width:0;flex:1}
+#page-edit .profile-grid{grid-template-columns:1fr;gap:16px}
+#page-edit .job-picker-field{gap:8px}
+#page-edit .level-limit-label{margin-left:6px}
+#page-edit #level{max-width:180px}
+#page-edit .form-actions{margin-top:20px;display:flex;gap:10px;justify-content:flex-end}
+.job-picker{padding:10px;border-radius:12px}
+.job-rank-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;margin-bottom:10px;background:rgba(67,45,34,.08);border-radius:10px}
+.job-rank-tab{border:0;background:transparent;box-shadow:none;border-radius:7px;padding:9px 2px;font-size:11.5px;white-space:nowrap;color:#5b4527}
+.job-rank-tab.active{background:#392344;color:#fff;box-shadow:0 2px 0 #b18b4e}
+.job-choice-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:232px;padding:2px 2px 4px}
+.job-choice{min-height:42px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:9px;transition:background .12s,border-color .12s}
+.job-choice.selected{border:1px solid #6e477f;background:#392344;color:#fff;padding:8px 6px;box-shadow:0 2px 0 #b18b4e}
+.job-choice.selected::before{content:"✓ ";margin-right:3px}
+.job-selection-note{margin-top:8px;padding-top:8px;border-top:1px dashed #d8c7a2;font-size:11.5px}
+@media(max-width:520px){
+ .job-rank-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .job-rank-tab{font-size:11px;padding:10px 0}
+ .job-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:250px}
+ #page-profile .avatar-lg{width:64px;height:64px;flex-basis:64px;font-size:26px}
+ #page-edit #level{max-width:none}
+ #page-edit .form-actions .btn{flex:1}
+}
+</style>
+<style>
+/* Party finder */
+#page-party>h1{margin:0 0 14px;font-size:22px}
+.party-wrap{max-width:720px}
+.party-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin-bottom:14px;background:rgba(67,45,34,.1);border-radius:11px}
+.party-tab{border:0;background:transparent;border-radius:8px;padding:10px 4px;font-size:12.5px;font-weight:800;color:#5b4527;cursor:pointer;position:relative}
+.party-tab.active{background:#392344;color:#fff;box-shadow:0 2px 0 #b18b4e}
+.party-tab .dot{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;margin-left:5px;border-radius:9px;background:#b42318;color:#fff;font-size:10px}
+.party-filter{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.party-filter input,.party-filter select{flex:1 1 150px;min-width:0;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;color:var(--ink);font-size:13px}
+.party-banner{border:1px solid var(--line);background:rgba(255,255,255,.5);border-radius:12px;padding:11px 13px;margin-bottom:12px;font-size:13px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.party-list{display:grid;gap:12px}
+.party-card{border:1px solid var(--line);background:rgba(255,255,255,.5);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.party-card.dim{opacity:.72}
+.party-card-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.party-card h3{margin:0;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.party-goal{font-size:13px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.party-pill{flex:0 0 auto;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:800;background:#e8f3e5;color:#2f6b2a;border:1px solid #bcd9b6}
+.party-pill.full{background:#f4ead4;color:#684d27;border-color:#d6c39d}
+.party-pill.running{background:#e9ddf1;color:#422650;border-color:#c9b3d8}
+.party-facts{display:grid;gap:5px;font-size:12.5px}
+.party-facts div{display:flex;gap:8px;min-width:0}
+.party-facts b{flex:0 0 78px;color:var(--muted);font-weight:700}
+.party-facts span{min-width:0;overflow-wrap:anywhere}
+.party-chips{display:flex;flex-wrap:wrap;gap:5px}
+.party-chip{border:1px solid #d6c39d;background:#f4ead4;color:#684d27;border-radius:20px;padding:3px 9px;font-size:11px;font-weight:800}
+.party-chip button{border:0;background:transparent;color:inherit;font-weight:900;margin-left:4px;cursor:pointer;padding:0}
+.party-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:2px}
+.party-actions .btn{padding:9px 13px;font-size:12.5px}
+.party-link{border:0;background:transparent;color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer;padding:6px}
+.party-link:hover{color:#b42318}
+.party-section{margin-top:18px}
+.party-section h4{margin:0 0 8px;font-size:13px}
+.party-member{display:flex;align-items:center;gap:10px;justify-content:space-between;border:1px solid var(--line);background:rgba(255,255,255,.5);border-radius:11px;padding:9px 12px;margin-bottom:7px}
+.party-member div{min-width:0}
+.party-member b{display:block;font-size:13.5px;overflow-wrap:anywhere}
+.party-member small{color:var(--muted);font-size:11.5px}
+.party-member .btns{display:flex;gap:6px;flex:0 0 auto}
+.party-chat{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.4)}
+.party-chat-list{height:300px;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.party-chat-list .message{max-width:92%}
+.party-chat .chat-compose{border-radius:0}
+.party-form{display:grid;gap:15px}
+.party-form .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.party-form textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:11px;padding:12px;color:var(--ink);resize:vertical;min-height:64px;font:inherit}
+.party-form small{color:var(--muted);font-size:11.5px}
+.party-jobpick{display:grid;gap:10px}
+.party-wanted .job-choice-grid{max-height:170px}
+.party-note{font-size:12px;color:var(--muted);text-align:center;padding:6px 0}
+@media(max-width:520px){.party-form .row2{grid-template-columns:1fr}.party-facts b{flex-basis:70px}.party-chat-list{height:260px}}
+</style>
+<style>
+/* Guide */
+#page-guide>h1{margin:0 0 14px;font-size:22px}
+.guide-wrap{max-width:820px}
+.guide-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin-bottom:14px;background:rgba(67,45,34,.1);border-radius:11px}
+.guide-tab{border:0;background:transparent;border-radius:8px;padding:10px 4px;font-size:12.5px;font-weight:800;color:#5b4527;cursor:pointer}
+.guide-tab.active{background:#392344;color:#fff;box-shadow:0 2px 0 #b18b4e}
+.guide-boss-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.guide-boss{text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.5);border-radius:14px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:7px;color:var(--ink);font:inherit}
+.guide-boss:hover{border-color:#b18b4e}
+.guide-boss b{font-size:16px}
+.guide-boss small{color:var(--muted);font-size:11.5px}
+.guide-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.guide-head h2{margin:0;font-size:19px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.guide-src{font-size:11.5px;color:var(--muted);margin:0 0 10px}
+.guide-search{width:100%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;color:var(--ink);font-size:13px;margin-bottom:12px}
+.guide-sec{border:1px solid var(--line);background:rgba(255,255,255,.45);border-radius:13px;margin-bottom:10px;overflow:hidden}
+.guide-sec>summary{cursor:pointer;padding:12px 14px;font-weight:800;font-size:14px;display:flex;justify-content:space-between;gap:8px;list-style:none}
+.guide-sec>summary::-webkit-details-marker{display:none}
+.guide-sec>summary::after{content:"+";color:var(--muted);font-weight:800}
+.guide-sec[open]>summary::after{content:"–"}
+.guide-sec>summary span{color:var(--muted);font-weight:700;font-size:11.5px;margin-left:auto;margin-right:6px}
+.guide-body{padding:2px 12px 12px;display:grid;gap:8px}
+.guide-phase{margin:8px 0 0;font-size:12px;font-weight:800;color:#684d27;border-bottom:1px dashed #d6c39d;padding-bottom:4px}
+.guide-row{border:1px solid var(--line);background:rgba(255,255,255,.6);border-radius:10px;padding:10px 12px;min-width:0}
+.guide-row-top{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;margin-bottom:3px}
+.guide-row-top b{font-size:13px;overflow-wrap:anywhere}
+.guide-tag{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:20px;background:#f4ead4;color:#684d27;border:1px solid #d6c39d;overflow-wrap:anywhere}
+.guide-row p{margin:0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.guide-roles{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.guide-role{border:1px solid #d6c39d;background:#f4ead4;color:#684d27;border-radius:20px;padding:6px 11px;font-size:12px;font-weight:800;cursor:pointer}
+.guide-role.active{background:#392344;color:#fff;border-color:#392344}
+.guide-note{font-size:12.5px;color:var(--muted);border:1px dashed #d6c39d;border-radius:10px;padding:9px 12px;margin-bottom:12px}
+.guide-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.6)}
+.guide-table-wrap table{border-collapse:collapse;width:100%;min-width:480px;font-size:12.5px}
+.guide-table-wrap th,.guide-table-wrap td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;white-space:pre-line;word-break:keep-all;overflow-wrap:normal}
+.guide-table-wrap th{background:rgba(67,45,34,.08);font-size:11.5px;white-space:nowrap}
+.guide-table-wrap tr:last-child td{border-bottom:0}
+.guide-list{margin:0;padding-left:18px;display:grid;gap:6px;font-size:13px;line-height:1.5}
+.guide-h{margin:6px 0 0;font-size:13px;font-weight:800}
+.guide-links{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin-top:6px}
+.guide-links a{color:#6e477f;font-weight:700}
+@media(max-width:520px){.guide-boss-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="home-reference">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">✧</div><div>ALCAIT<small>COMMUNITY HUB · ALCHEMIA STORY</small></div></div>
+    <div class="top-actions">
+      <button class="icon-btn" id="menuBtn" aria-label="Buka menu">☰</button>
+      <div class="profile-wrap">
+        <button class="profile-btn" id="profileMenuBtn" aria-label="Menu akun"><span class="avatar" id="topAvatar">G</span><span class="profile-name" id="topName">Guest</span><span>⌄</span></button>
+        <div class="profile-menu" id="profileMenu">
+          <div class="auth-state" id="authStateLabel">Belum login · Guest</div>
+          <button type="button" id="accountLoginBtn">↪ Masuk / Daftar</button>
+          <button type="button" id="accountProfileBtn">◎ Profil Saya</button>
+          <button type="button" id="accountDeveloperBtn" class="developer-only">⌘ Developer Console</button>
+          <button type="button" id="accountLogoutBtn" hidden>↪ Keluar</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="drawer-backdrop" id="backdrop"></div>
+  <nav class="drawer" id="drawer" aria-label="Menu utama">
+    <div class="drawer-top"><b>Menu Navigasi</b><button class="icon-btn" id="closeMenu" aria-label="Tutup menu">×</button></div>
+    <div class="side-link active" data-page="home"><span>⌂</span> Beranda</div>
+    <div class="side-link" data-page="profile"><span>◎</span> Profil Pemain</div>
+    <div class="side-link" data-page="edit"><span>✎</span> Edit Profil</div>
+    <div class="side-link" data-page="about"><span>ⓘ</span> Tentang Beta</div>
+    <div class="side-link developer-only" data-page="developer"><span>⌘</span> Developer Console</div>
+  </nav>
+
+  <main class="layout">
+    <section class="content">
+      <div class="page active" id="page-home">
+        <section class="home-announcement-wrap">
+          <div class="home-announcement-top">
+            <div class="home-brand-mark">A</div>
+            <div>
+              <div class="home-announcement-kicker">ALCAIT COMMUNITY HUB</div>
+              <h1>Pengumuman</h1>
+              <p>Informasi terbaru seputar pengembangan Alcait.</p>
+            </div>
+          </div>
+
+          <article class="home-beta-card">
+            <div class="home-beta-heading"><span>APK ALCAIT</span><span class="home-beta-tag">BETA</span></div>
+            <h2>Alcait sedang dalam tahap Beta</h2>
+            <p>Alcait masih terus dikembangkan. Kamu sudah bisa mencoba fitur yang tersedia, tetapi beberapa bagian mungkin berubah, belum stabil, atau belum selesai.</p>
+            <div class="home-beta-note"><span class="home-note-dot"></span> Masukan dan laporan bug sangat membantu pengembangan.</div>
+          </article>
+
+          <section class="home-upcoming">
+            <div class="home-upcoming-heading"><span class="home-heading-symbol">✦</span><h2>Fitur yang Akan Datang</h2></div>
+            <div class="home-feature-list">
+              <div class="home-feature-item"><span class="home-feature-icon">⚔</span><div><b>Party Finder</b><p>Penyempurnaan pencarian party dan pengelolaan anggota.</p></div><span class="home-feature-status">Dalam pengembangan</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">📖</span><div><b>Guide Alchemia Story</b><p>Tambahan panduan, informasi job, dan referensi permainan.</p></div><span class="home-feature-status">Direncanakan</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">✧</span><div><b>Komunitas</b><p>Peningkatan fitur komunitas dan interaksi antar pemain.</p></div><span class="home-feature-status">Dalam pengembangan</span></div>
+            </div>
+          </section>
+          <p class="home-announcement-footer">ALCAIT · BETA BUILD <span>•</span> Dikembangkan oleh Dzed</p>
+        </section>
+      </div>
+
+      <div class="page" id="page-login">
+        <div class="eyebrow">AKUN</div><h1>Masuk</h1>
+        <section class="card" style="max-width:480px;margin:0 auto">
+          <div class="card-head"><h2 id="authFormTitle">Login</h2></div>
+          <form id="loginForm">
+            <div class="field"><label id="identifierLabel" for="loginIdentifier">Nickname / Email</label><input id="loginIdentifier" type="text" minlength="3" maxlength="254" placeholder="Masukkan nickname atau email" autocomplete="username" required></div>
+            <div class="field" style="margin-top:13px"><label for="loginPassword">Password</label><input id="loginPassword" type="password" placeholder="Minimal 8 karakter" minlength="8" autocomplete="current-password" required></div>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">Masuk</button><button type="button" class="btn btn-outline" id="registerInfoBtn">Daftar akun</button><button type="button" class="btn btn-outline" id="registerBackBtn">← Kembali ke Home</button></div>
+          </form>
+          <div class="notice" id="authHelp" style="margin-top:16px">Gunakan nickname dan password untuk masuk.</div>
+        </section>
+      </div>
+
+      <div class="page" id="page-profile">
+        <h1>Profil Saya</h1>
+        <section class="card">
+          <div class="profile-head"><div class="avatar-lg" id="profileAvatar">P</div><div class="profile-head-text"><h2 id="displayName">Pemain Baru</h2><span class="job-rank-pill" id="displayJobRank">Belum dipilih</span></div></div>
+          <div class="profile-grid profile-stats">
+            <div class="stat-tile"><label>Nama in-game</label><p id="displayIGN">Belum diatur</p></div>
+            <div class="stat-tile"><label>Level</label><p id="displayLevel">Belum diatur</p></div>
+            <div class="stat-tile stat-wide"><label>Job class</label><p id="displayClass">Belum diatur</p></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" data-page="edit">✎ Edit Profil</button></div>
+        </section>
+              </div>
+
+      <div class="page" id="page-edit">
+        <h1>Edit Profil</h1>
+        <section class="card">
+          <form id="profileForm">
+            <div class="avatar-upload">
+              <div class="avatar-lg" id="editAvatarPreview">P</div>
+              <div class="field"><label for="avatarFile">Foto profil</label><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"><small style="color:var(--muted)">PNG, JPG, atau WEBP. Otomatis diperkecil.</small></div>
+            </div>
+            <div class="profile-grid">
+              <div class="field"><label for="ign">Nama in-game</label><input id="ign" maxlength="30" placeholder="Contoh: Alchemist01" required></div>
+              <div class="field job-picker-field"><label>Job class</label>
+                <div class="job-picker" id="jobPicker">
+                  <div class="job-rank-tabs" role="tablist" aria-label="Kategori job">
+                    <button type="button" class="job-rank-tab active" data-job-tab="rank1">Rank 1</button>
+                    <button type="button" class="job-rank-tab" data-job-tab="rank2">Rank 2</button>
+                    <button type="button" class="job-rank-tab" data-job-tab="rank3">Rank 3</button>
+                    <button type="button" class="job-rank-tab" data-job-tab="extra">Extra Job</button>
+                  </div>
+                  <div class="job-choice-grid" id="jobChoiceGrid" aria-live="polite"></div>
+                  <div class="job-selection-note" id="jobSelectionNote">Pilih job untuk menentukan batas level.</div>
+                </div>
+                <select id="class" class="visually-hidden" aria-hidden="true" tabindex="-1"><option value="">Pilih job class</option></select>
+              </div>
+              <div class="field"><label for="level">Level <span id="levelLimitLabel" class="level-limit-label">Maks. 50</span></label><input id="level" type="number" min="1" max="50" placeholder="Pilih job terlebih dahulu" disabled></div>
+            </div>
+            <div class="form-actions"><button type="button" class="btn btn-outline" data-page="profile">Batal</button><button type="submit" class="btn btn-primary">Simpan Profil</button></div>
+          </form>
+        </section>
+              </div>
+
+      <div class="page" id="page-global-chat">
+        <div class="eyebrow">KOMUNIKASI KOMUNITAS</div><h1>Chat</h1>
+        <p>Ngobrol dengan seluruh pemain atau masuk ke ruang komunitas tertentu.</p>
+        <section class="card">
+          <div class="chat-shell">
+            <aside class="chat-rooms">
+              <div class="chat-room-list">
+                <button class="room-btn active" data-room="global">🌐 Global Chat</button>
+                <button class="room-btn" data-room="community">♧ Komunitas</button>
+              </div>
+              <div id="communityRoomArea" hidden>
+                <div class="room-heading" style="margin-top:14px">DAFTAR KOMUNITAS <button class="mini-btn" id="showCreateCommunity">+ Buat</button></div>
+                <form class="community-create" id="communityCreateForm" hidden>
+                  <input id="communityName" maxlength="32" placeholder="Nama komunitas (2-32 karakter)" required>
+                  <input id="communityDescription" maxlength="180" placeholder="Deskripsi singkat (opsional)">
+                  <button class="btn btn-primary" type="submit">Buat komunitas</button>
+                </form>
+                <div id="communityRoomList"></div>
+              </div>
+            </aside>
+            <div class="chat-panel">
+              <div class="chat-top"><div><b id="chatRoomTitle">🌐 Global Chat</b><small id="chatRoomSubtitle" hidden></small></div><div id="chatRoomActions"></div></div>
+              <div class="chat-messages" id="chatMessages"><div class="empty" style="margin:auto;border:0"><b>Memuat percakapan...</b></div></div>
+              <form class="chat-compose" id="chatForm">
+                <input id="chatInput" maxlength="500" placeholder="Tulis pesan..." autocomplete="off" required>
+                <button class="btn btn-primary" id="sendChatBtn" type="submit">Kirim</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="page" id="page-party">
+        <h1>Party</h1>
+        <div class="party-wrap"><div class="party-tabs" id="partyTabs"></div></div>
+        <div id="partyBody"></div>
+      </div>
+
+      <div class="page" id="page-guide">
+        <h1>Guide</h1>
+        <div class="guide-wrap"><div class="guide-tabs" id="guideTabs"></div></div>
+        <div id="guideBody"></div>
+      </div>
+
+
+      <div class="page" id="page-developer">
+        <div class="eyebrow">ALCAIT / DEVELOPER</div>
+        <div class="dev-banner">
+          <div class="dev-banner-top">
+            <div><h1 style="margin:0;color:#fff;font-size:27px">Developer Console</h1><p>Kontrol teknis proyek, database, dan storage Alcait.</p></div>
+            <span class="dev-live" id="devConnectionStatus">● CHECKING CONNECTION</span>
+          </div>
+          <p style="margin-top:14px">Project <b>main.ALST</b> · Region <b>Tokyo</b> · Ref <code style="color:#e5dcff">prcsvohwaqtqskueakhj</code></p>
+        </div>
+
+        <div class="dev-stats-grid">
+          <div class="dev-stat"><small>DATABASE SIZE</small><strong id="devDatabaseSize">--</strong><span class="sub" id="devDatabaseName">PostgreSQL database</span></div>
+          <div class="dev-stat"><small>PUBLIC TABLES</small><strong id="devTableCount">--</strong><span class="sub">Tables in public schema</span></div>
+          <div class="dev-stat"><small>AUTH USERS</small><strong id="devUserCount">--</strong><span class="sub">Registered accounts</span></div>
+          <div class="dev-stat"><small>POSTGRESQL</small><strong id="devPostgresVersion">--</strong><span class="sub">Database engine</span></div>
+          <div class="dev-stat"><small>STORAGE USED</small><strong id="devStorageUsed">--</strong><span class="sub" id="devStorageFiles">Object files</span></div>
+          <div class="dev-stat"><small>STORAGE BUCKETS</small><strong id="devBucketCount">--</strong><span class="sub">Configured buckets</span></div>
+          <div class="dev-stat"><small>DATABASE STATUS</small><strong style="font-size:17px" id="devDatabaseStatus">--</strong><span class="sub">Connection via protected RPC</span></div>
+          <div class="dev-stat"><small>ACTIVE CONNECTIONS</small><strong id="devActiveConnections">--</strong><span class="sub">Current / configured maximum</span></div>
+        </div>
+
+        <div class="dev-columns">
+          <section class="card">
+            <div class="card-head"><h2>Database Tables</h2><span class="beta-pill">LIVE DATA</span></div>
+            <div class="dev-table-wrap">
+              <table class="dev-table">
+                <thead><tr><th>Table</th><th>Rows*</th><th>Columns</th><th>Size</th><th>RLS</th></tr></thead>
+                <tbody id="devTablesBody"><tr><td colspan="5" class="dev-muted">Memuat daftar tabel...</td></tr></tbody>
+              </table>
+            </div>
+            <p class="dev-muted">*Jumlah baris merupakan estimasi statistik PostgreSQL, bukan hitungan presisi.</p>
+            <div id="devTableDetails" class="dev-note">Pilih tabel untuk melihat detail kolom dan tipe datanya.</div>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Storage</h2><span class="beta-pill">SUPABASE</span></div>
+            <div id="devBucketsList" class="dev-recent"><div class="dev-muted">Memuat bucket...</div></div>
+            <div class="dev-note">RAM dan CPU server tidak tersedia melalui SQL Database API. Data ini perlu diambil dari metrik platform Supabase.</div>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="card-head"><h2>SQL Editor</h2><span class="dev-badge">RESTRICTED EXECUTION</span></div>
+          <p class="dev-muted">Terhubung langsung ke PostgreSQL Alcait melalui RPC yang memeriksa role Developer di server.</p>
+          <div class="dev-editor">
+            <div class="dev-editor-head"><span>SQL QUERY · PostgreSQL</span><span>public / developer_workspace</span></div>
+            <textarea id="devSqlInput" spellcheck="false" autocapitalize="off" autocomplete="off">select * from public.profiles limit 20</textarea>
+            <div class="dev-editor-actions">
+              <small>Single statement · 20k chars max · 10s timeout · max 200 result rows</small>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-outline" type="button" id="devClearSql" style="padding:8px 11px;font-size:11px">Clear</button>
+                <button class="btn btn-primary" type="button" id="devRunSql" style="padding:8px 13px;font-size:11px">▶ Run Query</button>
+              </div>
+            </div>
+          </div>
+          <div class="dev-output">
+            <div class="dev-output-head"><span>Query Result</span><span id="devQueryMeta" class="dev-muted">Belum ada query</span></div>
+            <div class="dev-output-body" id="devSqlOutput"><pre>Hasil query akan muncul di sini.</pre></div>
+          </div>
+          <div class="dev-note">
+            Batas keamanan: SQL Editor dapat membaca dan mengubah data pada tabel public sesuai izin khusus Developer. DDL hanya di schema <b>developer_workspace</b>. Tidak dapat mengubah tabel inti, Auth, Storage, role, extension, atau policy. Gunakan Supabase SQL Editor resmi untuk migrasi/perubahan schema inti.
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>Recent SQL Activity</h2><button class="mini-btn" id="devRefresh" type="button">↻ Refresh</button></div>
+          <div id="devRecentActivity" class="dev-recent"><div class="dev-muted">Aktivitas akan tampil setelah data dimuat.</div></div>
+        </section>
+      </div>
+
+      <div class="page" id="page-about">
+        <div class="eyebrow">INFORMASI PLATFORM</div><h1>Tentang versi beta</h1><p>Alcait Community Hub sedang berada dalam tahap rancangan dan pengujian awal.</p>
+        <section class="card">
+          <h2>Tujuan pengembangan</h2>
+          <p>Membantu pemain menemukan teman bermain, mengatur jadwal party, dan menyimpan informasi komunitas dalam satu tempat yang mudah diakses.</p>
+          <h2 style="margin-top:22px">Apa yang tersedia sekarang?</h2>
+          <p>Alcait telah terhubung ke Supabase Auth dan PostgreSQL. Hak akses Developer diperiksa kembali di sisi server untuk fitur teknis.</p>
+          <h2 style="margin-top:22px">Privasi dan keamanan</h2>
+          <p>Website ini tidak meminta password akun game. Data akun dan profil disimpan di Supabase. Jangan membagikan password atau secret key kepada siapa pun.</p>
+          <h2 style="margin-top:22px">Tahap berikutnya</h2>
+          <p>Pengembangan berikutnya direncanakan mencakup autentikasi, database profil, pembuatan party, keanggotaan party, serta penjadwalan sesi.</p>
+        </section>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <section class="side-card">
+        <h3>NAVIGASI</h3>
+        <div class="side-link active" data-page="home"><span>⌂</span> Beranda</div>
+        <div class="side-link" data-page="profile"><span>◎</span> Profil Saya</div>
+        <div class="side-link" data-page="about"><span>ⓘ</span> Tentang Beta</div>
+        <div class="side-link developer-only" data-page="developer"><span>⌘</span> Developer Console</div>
+      </section>
+      <section class="side-card">
+        <h3>STATUS PLATFORM</h3>
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700"><span style="width:8px;height:8px;border-radius:50%;background:#d99a2b"></span> Prototype Preview</div>
+        <p style="font-size:12px;margin-bottom:0">Fitur sedang dalam tahap rancangan. Belum terhubung ke layanan backend.</p>
+      </section>
+      <section class="side-card">
+        <h3>PRINSIP KOMUNITAS</h3>
+        <p style="font-size:12px;margin:0">Saling menghargai, berkomunikasi dengan baik, dan menjaga keamanan informasi akun.</p>
+      </section>
+    </aside>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Navigasi bawah">
+    <button class="bottom-item active" data-page="home"><span class="nav-icon">⌂</span><span>HOME</span></button>
+    <button class="bottom-item" data-page="global-chat"><span class="nav-icon">⌁</span><span>GLOBAL CHAT</span></button>
+    <button class="bottom-item" data-page="party"><span class="nav-icon">♧</span><span>PARTY</span></button>
+    <button class="bottom-item" data-page="guide"><span class="nav-icon">▤</span><span>GUIDE</span></button>
+    <button class="bottom-item" data-page="profile"><span class="nav-icon">◎</span><span>PROFIL</span></button>
+  </nav>
+
+  <footer><span>© 2026 Dzed. All rights reserved.</span><span>Alcait Community · Credit: Dzed</span></footer>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4Jqyd3j7AUAMDpXAxDrezw_i9cRFhEl";
+    let supabaseClient = null;
+    let supabaseReadyPromise = null;
+
+    // Load Supabase JS on demand, with a CDN fallback. This prevents a blocked
+    // CDN from stopping the rest of the page's buttons and navigation.
+    function ensureSupabaseClient(){
+      if(supabaseClient) return Promise.resolve(supabaseClient);
+      if(supabaseReadyPromise) return supabaseReadyPromise;
+      supabaseReadyPromise = new Promise((resolve,reject)=>{
+        const sources = [
+          "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4",
+          "https://unpkg.com/@supabase/supabase-js@2.45.4"
+        ];
+        let index = 0;
+        const loadNext = () => {
+          if(window.supabase?.createClient){
+            try{
+              supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+              resolve(supabaseClient);
+            }catch(error){reject(error);}
+            return;
+          }
+          if(index >= sources.length){
+            supabaseReadyPromise = null;
+            reject(new Error("Library Supabase tidak dapat dimuat. Periksa koneksi internet atau buka file melalui browser."));
+            return;
+          }
+          const script = document.createElement("script");
+          script.src = sources[index++];
+          script.async = true;
+          script.onload = loadNext;
+          script.onerror = loadNext;
+          document.head.appendChild(script);
+        };
+        loadNext();
+      });
+      return supabaseReadyPromise;
+    }
+    let currentUser = null;
+    let authMode = "login";
+    const pages = ["home","login","profile","edit","about","global-chat","party","guide","developer"];
+    let authState = {loggedIn:false,role:"guest"};
+    const drawer = document.getElementById("drawer");
+    const backdrop = document.getElementById("backdrop");
+    const toast = document.getElementById("toast");
+    let toastTimer;
+    let profile = {username:"",ign:"",job:"",level:"",server:"",hours:"",avatar:""};
+    let communities = [];
+    let activeRoom = "global";
+    let activeCommunityId = null;
+    let lastMessageAt = 0;
+    let pendingAvatar = "";
+
+    function showToast(message){
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=>toast.classList.remove("show"),2400);
+    }
+    function closeDrawer(){
+      drawer.classList.remove("open");
+      backdrop.classList.remove("open");
+    }
+    function navigate(page){
+      if(!pages.includes(page)) return;
+      const guestAllowed=["home","login"];
+      if(!authState.loggedIn && !guestAllowed.includes(page)){
+        page="login";
+        showToast("Silakan login untuk mengakses fitur komunitas.");
+      }
+      if(page==="developer" && authState.role!=="developer"){
+        page=authState.loggedIn?"home":"login";
+        showToast("Developer access required.");
+      }
+      document.body.classList.toggle("home-reference",page==="home");
+      document.body.classList.toggle("chat-page-active",page==="global-chat");
+      document.querySelectorAll(".page").forEach(el=>el.classList.toggle("active",el.id==="page-"+page));
+      document.querySelectorAll("[data-page]").forEach(el=>el.classList.toggle("active",el.dataset.page===page));
+      closeDrawer();
+      window.scrollTo({top:0,behavior:"instant"});
+      if(page==="developer") refreshDeveloperDashboard();
+      if(page==="global-chat") loadChatData();
+      else stopChatRealtime();
+      if(page==="party")loadParty();else stopPartyRealtime();
+      if(page==="guide")loadGuide();
+    }
+    document.querySelectorAll("[data-page]").forEach(el=>el.addEventListener("click",()=>navigate(el.dataset.page)));
+    const profileMenu=document.getElementById("profileMenu");
+    document.getElementById("profileMenuBtn").addEventListener("click",()=>profileMenu.classList.toggle("open"));
+    document.addEventListener("click",e=>{if(!e.target.closest(".profile-wrap"))profileMenu.classList.remove("open");});
+    document.getElementById("accountLoginBtn").addEventListener("click",()=>{profileMenu.classList.remove("open");navigate("login");});
+    document.getElementById("accountProfileBtn").addEventListener("click",()=>{profileMenu.classList.remove("open");if(!authState.loggedIn){navigate("login");showToast("Login diperlukan untuk membuka profil.");}else navigate("profile");});
+    document.getElementById("accountDeveloperBtn").addEventListener("click",()=>{profileMenu.classList.remove("open");navigate("developer");});
+    async function callUsernameService(payload){
+      const response = await fetch(SUPABASE_URL + "/functions/v1/alcait-username-login", {
+        method:"POST",
+        headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY},
+        body:JSON.stringify(payload)
+      });
+      const result = await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(result.error || "Permintaan akun gagal.");
+      return result;
+    }
+    document.getElementById("loginForm").addEventListener("submit", async e=>{
+      e.preventDefault();
+      const identifier=document.getElementById("loginIdentifier").value.trim();
+      const username=identifier;
+      const password=document.getElementById("loginPassword").value;
+      const submit=e.currentTarget.querySelector('button[type="submit"]');
+      submit.disabled=true;
+      try{
+        const client = await ensureSupabaseClient();
+        if(authMode==="register"){
+          if(!/^[A-Za-z0-9_]{3,20}$/.test(username)) throw new Error("Nickname harus 3-20 karakter, hanya huruf, angka, dan underscore.");
+          if(password.length<8) throw new Error("Password minimal 8 karakter.");
+          const result = await callUsernameService({action:"register",username,password});
+          if(result.access_token && result.refresh_token){
+            const {data,error}=await client.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token});
+            if(error) throw error;
+            await applySession(data.session);
+            showToast("Akun berhasil dibuat. Selamat datang di Alcait.");
+          }else{
+            setAuthMode("login");
+            showToast("Akun berhasil dibuat. Silakan login menggunakan nickname.");
+          }
+        }else{
+          if(identifier.includes("@")){
+            const {data,error}=await client.auth.signInWithPassword({email:identifier,password});
+            if(error) throw error;
+            await applySession(data.session);
+          }else{
+            const tokens=await callUsernameService({action:"login",username:identifier,password});
+            const {data,error}=await client.auth.setSession({access_token:tokens.access_token,refresh_token:tokens.refresh_token});
+            if(error) throw error;
+            await applySession(data.session);
+          }
+          showToast("Berhasil login ke Alcait.");
+        }
+      }catch(error){showToast(error.message||"Autentikasi gagal. Coba lagi.");}
+      finally{submit.disabled=false;}
+    });
+    document.getElementById("registerInfoBtn").addEventListener("click",()=>setAuthMode("register"));
+    document.getElementById("registerBackBtn").addEventListener("click",function(event){event.preventDefault();window.alcaitHandleAuthBack();});
+    document.getElementById("accountLogoutBtn").addEventListener("click",async()=>{
+      const {error}=await supabaseClient.auth.signOut();
+      if(error){showToast(error.message);return;}
+      stopChatRealtime();resetPartyState();document.body.classList.remove("chat-page-active");
+      currentUser=null;authState={loggedIn:false,role:"guest"};profile={username:"",ign:"",job:"",level:"",server:"",hours:"",avatar:""};
+      renderProfile();profileMenu.classList.remove("open");navigate("home");showToast("Berhasil keluar.");
+    });
+    document.getElementById("menuBtn").addEventListener("click",()=>{drawer.classList.add("open");backdrop.classList.add("open")});
+    document.getElementById("closeMenu").addEventListener("click",closeDrawer);
+    backdrop.addEventListener("click",closeDrawer);
+
+    function setAuthMode(mode){
+      authMode=mode;
+      const registering=mode==="register";
+      document.getElementById("authFormTitle").textContent=registering?"Buat akun":"Login";
+      document.querySelector('#loginForm button[type="submit"]').textContent=registering?"Daftar":"Masuk";
+      document.getElementById("registerInfoBtn").hidden=registering;
+      document.getElementById("registerBackBtn").hidden=false;
+      document.getElementById("registerBackBtn").textContent=registering?"← Kembali ke Login":"← Kembali ke Home";
+      document.getElementById("loginIdentifier").required=true;
+      document.getElementById("identifierLabel").textContent=registering?"Nickname":"Nickname / Email";
+      document.getElementById("loginIdentifier").setAttribute("maxlength",registering?"20":"254");
+      document.getElementById("loginPassword").setAttribute("autocomplete",registering?"new-password":"current-password");
+      document.getElementById("authHelp").innerHTML=registering
+        ?"Nickname unik dan password minimal 8 karakter. Pemulihan akun belum tersedia."
+        :"Masuk menggunakan nickname atau email dan password.";
+      document.getElementById("loginIdentifier").placeholder=registering?"Buat nickname (3–20 karakter)":"Masukkan nickname atau email";
+    }
+    window.alcaitBackToLogin = function(){ setAuthMode("login"); };
+    window.alcaitHandleAuthBack = function(){
+      if(authMode==="register"){setAuthMode("login");return;}
+      navigate("home");
+    };
+    async function applySession(session){
+      if(!session?.user)return;
+      currentUser=session.user;
+      const role=currentUser.app_metadata?.role||"member";
+      authState={loggedIn:true,role};
+      await loadProfileFromSupabase();
+      renderProfile();
+      navigate("home");
+    }
+    async function loadProfileFromSupabase(){
+      if(!currentUser)return;
+      const client = await ensureSupabaseClient();
+      const {data,error}=await client.from("profiles").select("id,username,ingame_name,class,level,server,play_hours,avatar").eq("id",currentUser.id).maybeSingle();
+      if(error)throw error;
+      if(data){
+        profile={...profile,username:data.username||currentUser.user_metadata?.username||"",ign:data.ingame_name||"",job:data.class||"",level:data.level??"",server:data.server||"",hours:data.play_hours||"",avatar:data.avatar||profile.avatar||""};
+        if(!data.username && currentUser.user_metadata?.username){
+          const {error:updateError}=await client.from("profiles").update({username:currentUser.user_metadata.username}).eq("id",currentUser.id);
+          if(updateError) throw updateError;
+        }
+      }else{
+        const initialUsername=currentUser.user_metadata?.username||null;
+        const {error:insertError}=await client.from("profiles").insert({id:currentUser.id,username:initialUsername,ingame_name:"Player_"+currentUser.id.slice(0,8)});
+        if(insertError)throw insertError;
+        profile={...profile,username:initialUsername||"",ign:"",job:"",level:"",server:"",hours:""};
+      }
+    }
+    async function saveProfileToSupabase(){
+      if(!currentUser){showToast("Login diperlukan.");return;}
+      const client = await ensureSupabaseClient();
+      const payload={id:currentUser.id,ingame_name:profile.ign,class:profile.job||null,level:profile.level?Number(profile.level):null,avatar:(profile.avatar&&AVATAR_RE.test(profile.avatar))?profile.avatar:null,updated_at:new Date().toISOString()};
+      const {error}=await client.from("profiles").upsert(payload,{onConflict:"id"});
+      if(error){showToast("Gagal menyimpan profil: "+friendlyDbError(error));return;}
+      renderProfile();navigate("profile");showToast("Profil berhasil disimpan.");
+    }
+    async function restoreAuthSession(){
+      try{
+        const client = await ensureSupabaseClient();
+        const {data,error}=await client.auth.getSession();
+        if(error)throw error;
+        if(data.session){
+          const savedAvatar=localStorage.getItem("alcait_avatar_"+data.session.user.id)||"";
+          profile.avatar=savedAvatar;
+          await applySession(data.session);
+        }
+        client.auth.onAuthStateChange((event,session)=>{
+          if(event==="SIGNED_OUT"){
+            currentUser=null;authState={loggedIn:false,role:"guest"};profile={username:"",ign:"",job:"",level:"",server:"",hours:"",avatar:""};renderProfile();
+          }else if(session&&["SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED"].includes(event)){
+            Promise.resolve().then(()=>applySession(session)).catch(error=>showToast("Gagal memuat akun: "+error.message));
+          }
+        });
+      }catch(error){showToast("Supabase belum tersambung: "+error.message);}
+    }
+
+    const AVATAR_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+    function setAvatar(el,src,alt,fallback){
+      el.replaceChildren();
+      if(src&&AVATAR_RE.test(src)){const img=document.createElement("img");img.src=src;img.alt=alt;el.appendChild(img);}
+      else el.textContent=fallback;
+    }
+    function friendlyDbError(error){
+      if(error&&error.code==="23505")return "Nama in-game sudah dipakai pemain lain. Pilih nama lain.";
+      if(error&&(error.code==="23514"||error.code==="42501"))return error.message;
+      return error&&error.message?error.message:"Terjadi kesalahan.";
+    }
+    function renderProfile(){
+      document.body.classList.toggle("guest-state",!authState.loggedIn);
+      document.body.classList.toggle("developer-state",authState.loggedIn&&authState.role==="developer");
+      document.getElementById("accountDeveloperBtn").hidden=!(authState.loggedIn&&authState.role==="developer");
+      const name = profile.ign || profile.username || "Pemain Baru";
+      document.getElementById("displayName").textContent=name;
+      document.getElementById("displayIGN").textContent=profile.ign||"Belum diatur";
+      document.getElementById("displayClass").textContent=profile.job||"Belum diatur";
+      document.getElementById("displayLevel").textContent=profile.level||"Belum diatur";
+      const rankMeta=JOB_META[profile.job];document.getElementById("displayJobRank").textContent=rankMeta?rankMeta.label:"Belum dipilih";
+      document.getElementById("topName").textContent=authState.loggedIn?(profile.username||profile.ign||"Profil Saya"):"Guest";
+      document.getElementById("authStateLabel").textContent=authState.loggedIn?("Login · "+authState.role):"Belum login · Guest";
+      document.getElementById("accountLoginBtn").hidden=authState.loggedIn;
+      document.getElementById("accountLogoutBtn").hidden=!authState.loggedIn;
+      document.getElementById("accountProfileBtn").hidden=!authState.loggedIn;
+      const initial=(profile.username||profile.ign||"P").trim().charAt(0).toUpperCase();
+      [document.getElementById("topAvatar"),document.getElementById("profileAvatar"),document.getElementById("editAvatarPreview")].forEach(el=>setAvatar(el,profile.avatar,"Foto profil",initial));
+    }
+    const JOB_GROUPS={
+      rank1:{label:"Rank 1",max:50,jobs:["Archer","Astrologer","Blade Dancer","Conjurer","Crafter","Duelist","Fighter","Knight","Lancer","Magic Swordsman","Monk","Pyromancer","Warrior"]},
+      rank2:{label:"Rank 2",max:70,jobs:["Hunter","Planetary Mage","Assasin","Mage","Engineer","Hero","Highfighter","Paladin","Lancer Cavalry","Moonlight Fencer","Priest","Wizard","Berserker"]},
+      rank3:{label:"Rank 3",max:90,jobs:["Mergen","Zodiac","Death Bringer","Shaman","Initiator","Legend","Kaiser","Divine Knight","Nirvana","Chaos Xcalibur","Saint","Sorcerer","Destroyer"]},
+      extra:{label:"Extra Job",max:null,jobs:["Bard","Sword Master","Receptor"]}
+    };
+    const JOB_META={};
+    Object.entries(JOB_GROUPS).forEach(([key,group])=>group.jobs.forEach(job=>JOB_META[job]={key,label:key==="extra"?(job==="Bard"?"Rank 2 · Extra Job":"Rank 3 · Extra Job"):group.label,max:key==="extra"?(job==="Bard"?70:90):group.max}));
+    let activeJobTab="rank1";
+    let selectedJobValue="";
+    function renderJobChoices(){
+      const grid=document.getElementById("jobChoiceGrid");if(!grid)return;
+      grid.innerHTML="";
+      JOB_GROUPS[activeJobTab].jobs.forEach(job=>{
+        const button=document.createElement("button");
+        button.type="button";
+        button.className="job-choice"+(selectedJobValue===job?" selected":"");
+        button.textContent=job;
+        button.dataset.jobChoice=job;
+        button.setAttribute("aria-pressed",String(selectedJobValue===job));
+        button.onclick=function(event){event.preventDefault();event.stopPropagation();selectJob(job);};
+        grid.appendChild(button);
+      });
+      document.querySelectorAll("[data-job-tab]").forEach(tab=>{const active=tab.dataset.jobTab===activeJobTab;tab.classList.toggle("active",active);tab.setAttribute("aria-selected",String(active));});
+    }
+    function selectJob(job){
+      const meta=JOB_META[job];if(!meta)return;
+      selectedJobValue=job;
+      const classField=document.getElementById("class");
+      classField.value=job;
+      classField.dispatchEvent(new Event("change",{bubbles:true}));
+      const level=document.getElementById("level");level.disabled=false;level.max=String(meta.max);level.placeholder="1–"+meta.max;level.value=level.value?String(Math.min(Number(level.value),meta.max)):"";
+      document.getElementById("levelLimitLabel").textContent="Maks. "+meta.max;
+      document.getElementById("jobSelectionNote").textContent=job+" · "+meta.label+" · Level maksimal "+meta.max;
+      renderJobChoices();
+    }
+    // Each rank tab receives its own click handler; generated job buttons are
+    // bound directly in renderJobChoices() for reliable touch interaction.
+    document.querySelectorAll("[data-job-tab]").forEach(tab=>{
+      tab.addEventListener("click",function(event){
+        event.preventDefault();
+        activeJobTab=tab.dataset.jobTab;
+        renderJobChoices();
+      });
+    });
+    document.getElementById("class").addEventListener("change",event=>{
+      if(JOB_META[event.target.value]) selectedJobValue=event.target.value;
+    });
+    document.getElementById("level").addEventListener("input",event=>{
+      const max=Number(event.target.max||90);if(Number(event.target.value)>max)event.target.value=String(max);
+      if(Number(event.target.value)<1&&event.target.value!=="")event.target.value="1";
+    });
+    function fillForm(){
+      document.getElementById("ign").value=profile.ign;
+      selectedJobValue=profile.job||"";
+      document.getElementById("class").value=selectedJobValue;
+      document.getElementById("level").value=profile.level;
+      const meta=JOB_META[profile.job];
+      if(meta){activeJobTab=meta.key;selectJob(profile.job);}else{activeJobTab="rank1";document.getElementById("level").disabled=true;document.getElementById("level").value="";document.getElementById("levelLimitLabel").textContent="Pilih job";document.getElementById("jobSelectionNote").textContent="Pilih job untuk menentukan batas level.";renderJobChoices();}
+      setAvatar(document.getElementById("editAvatarPreview"),profile.avatar,"Foto profil",(profile.ign||"P").trim().charAt(0).toUpperCase());
+      pendingAvatar=profile.avatar||"";
+    }
+    document.querySelectorAll('[data-page="edit"]').forEach(el=>el.addEventListener("click",fillForm));
+    document.getElementById("profileForm").addEventListener("submit",event=>{
+      event.preventDefault();
+      const selectedJob=selectedJobValue||document.getElementById("class").value;
+      const selectedLevel=document.getElementById("level").value;
+      const selectedMeta=JOB_META[selectedJob];
+      if(!selectedJob){showToast("Pilih job class terlebih dahulu.");return;}
+      if(!selectedLevel||Number(selectedLevel)<1||Number(selectedLevel)>selectedMeta.max){showToast("Level harus antara 1 sampai "+selectedMeta.max+" untuk job ini.");return;}
+      profile={
+        username:profile.username,
+        ign:document.getElementById("ign").value.trim(),
+        job:selectedJob,
+        level:selectedLevel,
+        server:profile.server,
+        hours:profile.hours,
+        avatar:pendingAvatar
+      };
+      saveProfileToSupabase();
+    });
+
+
+    function devSetText(id,value){
+      const el=document.getElementById(id);
+      if(el) el.textContent=value==null?"--":String(value);
+    }
+    function devBytes(value){
+      const n=Number(value||0);
+      if(!n)return "0 B";
+      const units=["B","KB","MB","GB","TB"];
+      const i=Math.min(Math.floor(Math.log(n)/Math.log(1024)),units.length-1);
+      return (n/Math.pow(1024,i)).toFixed(i===0?0:1)+" "+units[i];
+    }
+    function devCell(row,value){
+      const td=document.createElement("td");
+      if(value instanceof Node) td.appendChild(value);
+      else td.textContent=value==null?"--":String(value);
+      row.appendChild(td);
+      return td;
+    }
+
+    function renderDevTableDetails(item){
+      const panel=document.getElementById("devTableDetails");
+      panel.replaceChildren();
+      const heading=document.createElement("b");
+      heading.textContent=`public.${item.name} · ${item.columns} columns`;
+      panel.appendChild(heading);
+      const table=document.createElement("table");
+      table.className="dev-table";
+      const thead=document.createElement("thead"),hr=document.createElement("tr");
+      ["Column","Type","Nullable","Default"].forEach(label=>{
+        const th=document.createElement("th");th.textContent=label;hr.appendChild(th);
+      });
+      thead.appendChild(hr);table.appendChild(thead);
+      const tbody=document.createElement("tbody");
+      (item.column_details||[]).forEach(column=>{
+        const tr=document.createElement("tr");
+        [column.name,column.type,column.nullable,column.default||"—"].forEach(value=>{
+          const td=document.createElement("td");td.textContent=value==null?"—":String(value);tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);panel.appendChild(table);
+    }
+    async function refreshDeveloperDashboard(){
+      if(!authState.loggedIn||authState.role!=="developer")return;
+      const status=document.getElementById("devConnectionStatus");
+      if(status)status.textContent="● CONNECTING";
+      try{
+        const client=await ensureSupabaseClient();
+        const {data,error}=await client.rpc("developer_dashboard_stats");
+        if(error)throw error;
+        devSetText("devDatabaseSize",data.database_size_pretty);
+        devSetText("devDatabaseName",data.database_name);
+        devSetText("devTableCount",data.public_table_count);
+        devSetText("devUserCount",data.auth_user_count);
+        devSetText("devPostgresVersion",data.postgres_version);
+        devSetText("devStorageUsed",devBytes(data.storage_bytes_used));
+        devSetText("devStorageFiles",`${data.storage_object_count||0} object files`);
+        devSetText("devBucketCount",data.storage_bucket_count);
+        devSetText("devActiveConnections",`${data.active_connections||0} / ${data.max_connections||"--"}`);
+        devSetText("devDatabaseStatus","CONNECTED");
+        if(status)status.textContent="● DATABASE CONNECTED";
+
+        const tableBody=document.getElementById("devTablesBody");
+        tableBody.replaceChildren();
+        (data.tables||[]).forEach(item=>{
+          const tr=document.createElement("tr");
+          tr.style.cursor="pointer";
+          const tableButton=document.createElement("button");
+          tableButton.type="button";tableButton.className="mini-btn";tableButton.textContent=item.name;
+          tableButton.addEventListener("click",()=>renderDevTableDetails(item));
+          devCell(tr,tableButton);
+          devCell(tr,Number(item.estimated_rows||0).toLocaleString("id-ID"));
+          devCell(tr,item.columns);
+          devCell(tr,item.size_pretty);
+          const badge=document.createElement("span");
+          badge.className="dev-badge"+(item.rls_enabled?"":" off");
+          badge.textContent=item.rls_enabled?"ENABLED":"OFF";
+          devCell(tr,badge);
+          tr.addEventListener("click",event=>{if(event.target!==tableButton)renderDevTableDetails(item);});
+          tableBody.appendChild(tr);
+        });
+        if(!(data.tables||[]).length){
+          const tr=document.createElement("tr");devCell(tr,"No public tables");tr.firstChild.colSpan=5;tableBody.appendChild(tr);
+        }
+
+        const bucketList=document.getElementById("devBucketsList");
+        bucketList.replaceChildren();
+        (data.storage_buckets||[]).forEach(bucket=>{
+          const item=document.createElement("div");
+          item.className="dev-recent-item";
+          const left=document.createElement("span");
+          const name=document.createElement("b");name.textContent=bucket.name||bucket.id;
+          const meta=document.createElement("small");meta.className="dev-muted";meta.textContent=`${bucket.id} · ${bucket.file_size_limit?("Max "+devBytes(bucket.file_size_limit)):"No file limit reported"}`;
+          left.append(name,document.createElement("br"),meta);
+          const state=document.createElement("span");state.className="dev-badge"+(bucket.public?"":" off");state.textContent=bucket.public?"PUBLIC":"PRIVATE";
+          item.append(left,state);bucketList.appendChild(item);
+        });
+        if(!(data.storage_buckets||[]).length){
+          const empty=document.createElement("div");empty.className="dev-muted";empty.textContent="Belum ada Storage bucket.";bucketList.appendChild(empty);
+        }
+
+        const recent=document.getElementById("devRecentActivity");
+        recent.replaceChildren();
+        (data.recent_activity||[]).forEach(activity=>{
+          const item=document.createElement("div");item.className="dev-recent-item";
+          const left=document.createElement("span");
+          const op=document.createElement("b");op.textContent=activity.operation||"QUERY";
+          const time=document.createElement("small");time.className="dev-muted";
+          time.textContent=activity.created_at?new Date(activity.created_at).toLocaleString("id-ID"):"";
+          left.append(op,document.createElement("br"),time);
+          const right=document.createElement("span");right.className=activity.succeeded?"dev-badge":"dev-badge off";
+          right.textContent=activity.succeeded?`${activity.row_count} rows · ${activity.duration_ms} ms`:"FAILED";
+          item.append(left,right);recent.appendChild(item);
+        });
+        if(!(data.recent_activity||[]).length){
+          const empty=document.createElement("div");empty.className="dev-muted";empty.textContent="Belum ada aktivitas SQL.";recent.appendChild(empty);
+        }
+      }catch(error){
+        if(status)status.textContent="● CONNECTION ERROR";
+        devSetText("devDatabaseStatus","ERROR");
+        showToast("Gagal memuat Developer Console: "+(error.message||"RPC error"));
+      }
+    }
+
+    function renderDeveloperQueryResult(result){
+      const output=document.getElementById("devSqlOutput");
+      output.replaceChildren();
+      const meta=document.getElementById("devQueryMeta");
+      if(!result||!result.ok){
+        const pre=document.createElement("pre");
+        pre.className="dev-error";
+        pre.textContent=(result?.code?result.code+" · ":"")+(result?.error||"Query gagal dijalankan.");
+        output.appendChild(pre);
+        meta.textContent="Execution failed";
+        return;
+      }
+      meta.textContent=`${result.command} · ${result.row_count} rows · ${result.duration_ms} ms`;
+      const rows=Array.isArray(result.rows)?result.rows:[];
+      if(rows.length){
+        const keys=[...new Set(rows.flatMap(row=>Object.keys(row||{})))];
+        const table=document.createElement("table");
+        const thead=document.createElement("thead"),headRow=document.createElement("tr");
+        keys.forEach(key=>{const th=document.createElement("th");th.textContent=key;headRow.appendChild(th);});
+        thead.appendChild(headRow);table.appendChild(thead);
+        const tbody=document.createElement("tbody");
+        rows.forEach(row=>{
+          const tr=document.createElement("tr");
+          keys.forEach(key=>{
+            const td=document.createElement("td");
+            const value=row?.[key];
+            td.textContent=value==null?"NULL":(typeof value==="object"?JSON.stringify(value):String(value));
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);output.appendChild(table);
+        if(result.limited){
+          const note=document.createElement("p");note.className="dev-muted";note.textContent="Hasil ditampilkan maksimal 200 baris.";output.appendChild(note);
+        }
+      }else{
+        const pre=document.createElement("pre");
+        pre.textContent=`Query berhasil dijalankan.\nCommand: ${result.command}\nAffected / returned rows: ${result.row_count}`;
+        output.appendChild(pre);
+      }
+    }
+    document.getElementById("devRunSql").addEventListener("click",async()=>{
+      if(authState.role!=="developer"){showToast("Developer access required.");return;}
+      const query=document.getElementById("devSqlInput").value.trim();
+      if(!query){showToast("Masukkan SQL query terlebih dahulu.");return;}
+      const bulk=/\b(update|delete|merge|drop|alter)\b/i.test(query)||(/\bon\s+conflict\b/i.test(query)&&/\bdo\s+update\b/i.test(query));
+      let confirmBulk=false;
+      if(bulk){
+        confirmBulk=window.confirm("Query ini dapat mengubah atau menghapus data/schema. Pastikan target dan dampaknya benar sebelum melanjutkan.");
+        if(!confirmBulk)return;
+      }
+      const button=document.getElementById("devRunSql");
+      button.disabled=true;button.textContent="Running...";
+      try{
+        const client=await ensureSupabaseClient();
+        const {data,error}=await client.rpc("developer_sql_execute",{p_sql:query,p_confirm_bulk:confirmBulk});
+        if(error)throw error;
+        renderDeveloperQueryResult(data);
+        if(data?.ok){
+          try{
+            const key="alcait_dev_sql_history";
+            const history=JSON.parse(localStorage.getItem(key)||"[]");
+            history.unshift({query,at:new Date().toISOString()});
+            localStorage.setItem(key,JSON.stringify(history.slice(0,15)));
+          }catch(_){}
+          showToast("SQL query berhasil dijalankan.");
+          refreshDeveloperDashboard();
+        }else{
+          showToast(data?.error||"Query gagal dijalankan.");
+        }
+      }catch(error){
+        renderDeveloperQueryResult({ok:false,error:error.message||"RPC request failed"});
+        showToast("SQL error: "+(error.message||"Permintaan gagal."));
+      }finally{
+        button.disabled=false;button.textContent="▶ Run Query";
+      }
+    });
+    document.getElementById("devClearSql").addEventListener("click",()=>{
+      document.getElementById("devSqlInput").value="";
+      document.getElementById("devSqlOutput").innerHTML="<pre>Hasil query akan muncul di sini.</pre>";
+      document.getElementById("devQueryMeta").textContent="Belum ada query";
+    });
+    document.getElementById("devRefresh").addEventListener("click",refreshDeveloperDashboard);
+
+    const chatMessagesEl=document.getElementById("chatMessages");
+    const chatForm=document.getElementById("chatForm");
+    const chatInput=document.getElementById("chatInput");
+    let globalMessages=[];
+    let communityMessages={};
+    let communityMemberships=new Set();
+    let chatRealtimeChannel=null;
+    let chatLoading=false;
+    function chatTime(value){return new Date(value).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});}
+    function escapeText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+    function currentMessages(){return activeRoom==="global"?globalMessages:(communityMessages[activeCommunityId]||[]);}
+    function stopChatRealtime(){
+      if(chatRealtimeChannel&&supabaseClient){supabaseClient.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null;}
+    }
+    const MSG_SELECT={
+      global_chat_messages:"id,body,created_at,sender_id,profiles!global_chat_messages_sender_id_fkey(ingame_name,class,level)",
+      community_messages:"id,community_id,body,created_at,sender_id,profiles!community_messages_sender_id_fkey(ingame_name,class,level)"
+    };
+    function mapMessage(row){return {id:row.id,text:row.body,created_at:row.created_at,sender_id:row.sender_id,community_id:row.community_id,profile:row.profiles||{}};}
+    function addMessage(list,msg){if(!list.some(x=>x.id===msg.id)){list.push(msg);list.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));}}
+    async function fetchOneMessage(table,id){
+      const {data,error}=await supabaseClient.from(table).select(MSG_SELECT[table]).eq("id",id).maybeSingle();
+      if(error||!data)return null;return mapMessage(data);
+    }
+    async function onLiveMessage(table,payload){
+      const isGlobal=table==="global_chat_messages";
+      if(payload.eventType==="DELETE"){
+        const id=payload.old&&payload.old.id;if(!id)return;
+        globalMessages=globalMessages.filter(m=>m.id!==id);
+        Object.keys(communityMessages).forEach(k=>{communityMessages[k]=communityMessages[k].filter(m=>m.id!==id);});
+        renderChat();return;
+      }
+      if(payload.eventType==="INSERT"){
+        const id=payload.new&&payload.new.id;if(!id)return;
+        if(!isGlobal&&!communityMemberships.has(payload.new.community_id))return;
+        const known=isGlobal?globalMessages:(communityMessages[payload.new.community_id]||[]);
+        if(known.some(x=>x.id===id))return;
+        const msg=await fetchOneMessage(table,id);if(!msg)return;
+        if(isGlobal)addMessage(globalMessages,msg);
+        else{communityMessages[payload.new.community_id]=communityMessages[payload.new.community_id]||[];addMessage(communityMessages[payload.new.community_id],msg);}
+        renderChat();
+      }
+    }
+    let chatSubscribedOnce=false;
+    function subscribeChatRealtime(){
+      if(!supabaseClient||chatRealtimeChannel)return;
+      chatRealtimeChannel=supabaseClient.channel("alcait-community-chat-live")
+        .on("postgres_changes",{event:"*",schema:"public",table:"global_chat_messages"},p=>onLiveMessage("global_chat_messages",p))
+        .on("postgres_changes",{event:"*",schema:"public",table:"community_messages"},p=>onLiveMessage("community_messages",p))
+        .on("postgres_changes",{event:"*",schema:"public",table:"communities"},()=>loadChatData(false))
+        .on("postgres_changes",{event:"*",schema:"public",table:"community_members"},()=>loadChatData(false))
+        .subscribe(status=>{
+          if(status==="SUBSCRIBED"){if(chatSubscribedOnce)loadChatData(false);chatSubscribedOnce=true;}
+        });
+    }
+    function isStaff(){return authState.role==="developer"||authState.role==="moderator";}
+    function askText(title,placeholder){
+      return new Promise(resolve=>{
+        const back=document.createElement("div");back.className="modal-back";
+        const box=document.createElement("div");box.className="modal-box";
+        const h=document.createElement("h3");h.textContent=title;
+        const ta=document.createElement("textarea");ta.placeholder=placeholder;ta.maxLength=1000;
+        const acts=document.createElement("div");acts.className="modal-actions";
+        const no=document.createElement("button");no.type="button";no.className="mini-btn";no.textContent="Batal";
+        const ok=document.createElement("button");ok.type="button";ok.className="mini-btn";ok.textContent="Kirim laporan";
+        const done=v=>{back.remove();resolve(v);};
+        no.onclick=()=>done(null);ok.onclick=()=>done(ta.value.trim());
+        back.addEventListener("click",e=>{if(e.target===back)done(null);});
+        acts.append(no,ok);box.append(h,ta,acts);back.appendChild(box);document.body.appendChild(back);ta.focus();
+      });
+    }
+    async function deleteMessage(m){
+      if(!confirm("Hapus pesan ini?"))return;
+      const table=activeRoom==="global"?"global_chat_messages":"community_messages";
+      const {data,error}=await supabaseClient.from(table).delete().eq("id",m.id).select("id");
+      if(error){showToast("Gagal menghapus: "+error.message);return;}
+      if(!data||!data.length){showToast("Pesan ini tidak bisa kamu hapus.");return;}
+      globalMessages=globalMessages.filter(x=>x.id!==m.id);
+      Object.keys(communityMessages).forEach(k=>{communityMessages[k]=communityMessages[k].filter(x=>x.id!==m.id);});
+      renderChat();showToast("Pesan dihapus.");
+    }
+    async function reportMessage(m){
+      const reason=await askText("Laporkan pesan ini","Jelaskan masalahnya (minimal 5 karakter)");
+      if(reason===null)return;
+      if(reason.length<5){showToast("Alasan minimal 5 karakter.");return;}
+      const {error}=await supabaseClient.from("reports").insert({reporter_id:currentUser.id,target_type:"message",target_id:m.id,reason});
+      if(error){showToast(error.code==="23505"?"Pesan ini sudah kamu laporkan.":"Gagal mengirim laporan: "+error.message);return;}
+      showToast("Laporan terkirim. Terima kasih.");
+    }
+    async function loadChatData(showLoading=true){
+      if(!authState.loggedIn||chatLoading)return;
+      chatLoading=true;
+      if(showLoading)chatMessagesEl.innerHTML='<div class="empty" style="margin:auto;border:0"><b>Memuat percakapan...</b></div>';
+      try{
+        const client=await ensureSupabaseClient();
+        const [globalResult,communityResult,membershipResult]=await Promise.all([
+          client.from("global_chat_messages").select("id,body,created_at,sender_id,profiles!global_chat_messages_sender_id_fkey(ingame_name,class,level)").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true}).limit(250),
+          client.from("communities").select("id,name,description,created_by,created_at").order("created_at",{ascending:false}),
+          client.from("community_members").select("community_id,user_id")
+        ]);
+        if(globalResult.error)throw globalResult.error;
+        if(communityResult.error)throw communityResult.error;
+        if(membershipResult.error)throw membershipResult.error;
+        globalMessages=(globalResult.data||[]).map(mapMessage);
+        communities=communityResult.data||[];
+        communityMemberships=new Set((membershipResult.data||[]).filter(x=>x.user_id===currentUser.id).map(x=>x.community_id));
+        if(activeCommunityId&&!communities.some(c=>c.id===activeCommunityId))activeCommunityId=null;
+        if(activeRoom==="community"&&activeCommunityId&&communityMemberships.has(activeCommunityId))await loadCommunityMessages(activeCommunityId);
+        else if(activeRoom==="community"&&activeCommunityId&&!communityMemberships.has(activeCommunityId))activeCommunityId=null;
+        subscribeChatRealtime();
+        renderChat();
+      }catch(error){
+        chatMessagesEl.innerHTML='<div class="empty" style="margin:auto;border:0"><b>Chat gagal dimuat</b><p>'+escapeText(error.message||"Periksa koneksi dan izin database.")+'</p></div>';
+        showToast("Gagal memuat chat: "+(error.message||"Kesalahan database"));
+      }finally{chatLoading=false;}
+    }
+    async function loadCommunityMessages(communityId){
+      const {data,error}=await supabaseClient.from("community_messages").select("id,community_id,body,created_at,sender_id,profiles!community_messages_sender_id_fkey(ingame_name,class,level)").eq("community_id",communityId).order("created_at",{ascending:true}).limit(300);
+      if(error)throw error;
+      communityMessages[communityId]=(data||[]).map(mapMessage);
+    }
+    function renderCommunities(){
+      const list=document.getElementById("communityRoomList");
+      list.innerHTML="";
+      if(!communities.length){const small=document.createElement("div");small.className="community-entry-meta";small.textContent="Belum ada komunitas. Buat komunitas pertama.";list.appendChild(small);return;}
+      communities.forEach(c=>{
+        const entry=document.createElement("div");entry.className="community-entry";
+        const title=document.createElement("div");title.className="community-entry-title";title.textContent=c.name;
+        const meta=document.createElement("div");meta.className="community-entry-meta";meta.textContent=(c.description||"Komunitas pemain Alcait")+(c.created_by===currentUser.id?" · Pembuat":"");
+        const actions=document.createElement("div");actions.className="community-entry-actions";
+        const joined=communityMemberships.has(c.id);
+        if(joined){
+          const open=document.createElement("button");open.className="mini-btn";open.textContent="Buka chat";open.addEventListener("click",async()=>{activeRoom="community";activeCommunityId=c.id;await loadCommunityMessages(c.id);renderChat();});actions.appendChild(open);
+          if(c.created_by!==currentUser.id){const leave=document.createElement("button");leave.className="mini-btn";leave.textContent="Keluar";leave.addEventListener("click",()=>leaveCommunity(c.id));actions.appendChild(leave);}
+        }else{
+          const join=document.createElement("button");join.className="mini-btn";join.textContent="Gabung";join.addEventListener("click",()=>joinCommunity(c.id));actions.appendChild(join);
+        }
+        if(c.created_by===currentUser.id){const del=document.createElement("button");del.className="mini-btn";del.style.color="#b42318";del.textContent="Hapus";del.addEventListener("click",()=>deleteCommunity(c.id,c.name));actions.appendChild(del);}
+        entry.append(title,meta,actions);list.appendChild(entry);
+      });
+    }
+    async function joinCommunity(id){
+      try{
+        const {error}=await supabaseClient.from("community_members").insert({community_id:id,user_id:currentUser.id});
+        if(error&&error.code!=="23505")throw error;
+        communityMemberships.add(id);activeRoom="community";activeCommunityId=id;await loadCommunityMessages(id);renderChat();showToast("Berhasil bergabung ke komunitas.");
+      }catch(error){showToast("Gagal bergabung: "+error.message);}
+    }
+    async function leaveCommunity(id){
+      const c=communities.find(x=>x.id===id);
+      if(c?.created_by===currentUser.id){showToast("Pembuat komunitas tidak dapat keluar. Hapus komunitas jika ingin menutupnya.");return;}
+      try{
+        const {error}=await supabaseClient.from("community_members").delete().eq("community_id",id).eq("user_id",currentUser.id);
+        if(error)throw error;
+        communityMemberships.delete(id);delete communityMessages[id];
+        if(activeCommunityId===id){activeCommunityId=null;activeRoom="community";}
+        renderChat();showToast("Berhasil keluar dari komunitas.");
+      }catch(error){showToast("Gagal keluar: "+error.message);}
+    }
+    async function deleteCommunity(id,name){
+      if(!confirm('Hapus komunitas "'+name+'" beserta seluruh pesan dan anggotanya? Tindakan ini tidak dapat dibatalkan.'))return;
+      try{
+        const {error}=await supabaseClient.from("communities").delete().eq("id",id);
+        if(error)throw error;
+        communities=communities.filter(c=>c.id!==id);delete communityMessages[id];communityMemberships.delete(id);
+        if(activeCommunityId===id)activeCommunityId=null;
+        renderChat();showToast("Komunitas berhasil dihapus.");
+      }catch(error){showToast("Hanya pembuat komunitas yang dapat menghapusnya: "+error.message);}
+    }
+    function renderChat(){
+      document.querySelectorAll("[data-room]").forEach(b=>b.classList.toggle("active",b.dataset.room===activeRoom));
+      document.getElementById("communityRoomArea").hidden=activeRoom!=="community";
+      const community=communities.find(c=>c.id===activeCommunityId);
+      document.getElementById("chatRoomTitle").textContent=activeRoom==="global"?"🌐 Global Chat":("♧ "+(community?.name||"Komunitas"));
+      const sub=document.getElementById("chatRoomSubtitle");sub.textContent=activeRoom==="global"?"":(community?"":"Gabung komunitas untuk mulai mengobrol");sub.hidden=!sub.textContent;
+      const actions=document.getElementById("chatRoomActions");actions.innerHTML="";
+      chatMessagesEl.innerHTML="";
+      const messages=currentMessages();
+      if(!messages.length){const empty=document.createElement("div");empty.className="empty";empty.style.cssText="margin:auto;border:0";empty.innerHTML="<b>Belum ada pesan</b><p>Jadilah yang pertama memulai percakapan.</p>";chatMessagesEl.appendChild(empty);}
+      messages.forEach(m=>{
+        const author=m.profile?.ingame_name||"Pemain";
+        const mine=m.sender_id===currentUser?.id;
+        const item=document.createElement("div");item.className="message"+(mine?" mine":"");
+        const meta=document.createElement("div");meta.className="message-meta";
+        const job=m.profile?.class||"Job belum diatur";const level=m.profile?.level?"Lv. "+m.profile.level:"Level belum diatur";
+        meta.textContent=author+" · "+job+" · "+level+" · "+chatTime(m.created_at);
+        const body=document.createElement("div");body.className="message-text";body.textContent=m.text;
+        item.append(meta,body);
+        const acts=document.createElement("div");acts.className="message-actions";
+        const isOwnerOfRoom=activeRoom==="community"&&community&&community.created_by===currentUser?.id;
+        if(!mine){const rep=document.createElement("button");rep.type="button";rep.className="msg-act";rep.textContent="Lapor";rep.addEventListener("click",()=>reportMessage(m));acts.appendChild(rep);}
+        if(mine||isStaff()||isOwnerOfRoom){const del=document.createElement("button");del.type="button";del.className="msg-act danger";del.textContent="Hapus";del.addEventListener("click",()=>deleteMessage(m));acts.appendChild(del);}
+        if(acts.childNodes.length)item.appendChild(acts);
+        chatMessagesEl.appendChild(item);
+      });
+      chatMessagesEl.scrollTop=chatMessagesEl.scrollHeight;
+      renderCommunities();
+      const canSend=activeRoom==="global"||(community&&communityMemberships.has(activeCommunityId));
+      chatInput.disabled=!canSend;document.getElementById("sendChatBtn").disabled=!canSend;
+      chatInput.placeholder=canSend?"Tulis pesan...":"Gabung komunitas untuk mengirim pesan";
+    }
+    document.querySelectorAll("[data-room]").forEach(b=>b.addEventListener("click",async()=>{
+      activeRoom=b.dataset.room;
+      if(activeRoom==="community"&&!activeCommunityId){const first=communities.find(c=>communityMemberships.has(c.id));activeCommunityId=first?.id||null;}
+      if(activeRoom==="community"&&activeCommunityId&&communityMemberships.has(activeCommunityId)){
+        try{await loadCommunityMessages(activeCommunityId);}catch(error){showToast("Gagal memuat chat komunitas: "+error.message);}
+      }
+      renderChat();
+    }));
+    document.getElementById("showCreateCommunity").addEventListener("click",()=>{
+      const f=document.getElementById("communityCreateForm");f.hidden=!f.hidden;
+      if(!f.hidden)document.getElementById("communityName").focus();
+    });
+    document.getElementById("communityCreateForm").addEventListener("submit",async e=>{
+      e.preventDefault();const name=document.getElementById("communityName").value.trim();
+      const description=document.getElementById("communityDescription").value.trim();
+      if(name.length<2){showToast("Nama komunitas minimal 2 karakter.");return;}
+      try{
+        const {data,error}=await supabaseClient.from("communities").insert({name,description,created_by:currentUser.id}).select("id,name,description,created_by,created_at").single();
+        if(error)throw error;
+        const {error:joinError}=await supabaseClient.from("community_members").insert({community_id:data.id,user_id:currentUser.id});
+        if(joinError)throw joinError;
+        communities.unshift(data);communityMemberships.add(data.id);communityMessages[data.id]=[];activeRoom="community";activeCommunityId=data.id;
+        document.getElementById("communityName").value="";document.getElementById("communityDescription").value="";document.getElementById("communityCreateForm").hidden=true;
+        renderChat();showToast("Komunitas berhasil dibuat.");
+      }catch(error){showToast("Gagal membuat komunitas: "+error.message);}
+    });
+    chatForm.addEventListener("submit",async e=>{
+      e.preventDefault();const value=chatInput.value.trim();if(!value)return;
+      const now=Date.now(),remaining=5000-(now-lastMessageAt);
+      if(remaining>0){showToast("Tunggu "+Math.ceil(remaining/1000)+" detik sebelum mengirim lagi.");return;}
+      const button=document.getElementById("sendChatBtn");button.disabled=true;
+      try{
+        const table=activeRoom==="global"?"global_chat_messages":"community_messages";
+        const payload=activeRoom==="global"?{sender_id:currentUser.id,body:value}:{community_id:activeCommunityId,sender_id:currentUser.id,body:value};
+        const {data:inserted,error}=await supabaseClient.from(table).insert(payload).select(MSG_SELECT[table]).single();
+        if(error)throw error;
+        lastMessageAt=Date.now();chatInput.value="";
+        const msg=mapMessage(inserted);
+        if(activeRoom==="global")addMessage(globalMessages,msg);
+        else{communityMessages[activeCommunityId]=communityMessages[activeCommunityId]||[];addMessage(communityMessages[activeCommunityId],msg);}
+        renderChat();
+      }catch(error){showToast("Pesan gagal dikirim: "+error.message);}
+      finally{button.disabled=false;}
+    });
+    document.getElementById("avatarFile").addEventListener("change",e=>{
+      const file=e.target.files?.[0];if(!file)return;
+      if(!/^image\/(png|jpeg|webp)$/.test(file.type)){showToast("Format gambar tidak didukung.");e.target.value="";return;}
+      if(file.size>5*1024*1024){showToast("Ukuran foto maksimal 5 MB.");e.target.value="";return;}
+      const reader=new FileReader();
+      reader.onload=()=>{
+        const img=new Image();
+        img.onload=()=>{
+          const canvas=document.createElement("canvas"),max=256,scale=Math.min(1,max/Math.max(img.width,img.height));
+          canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+          canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+          pendingAvatar=canvas.toDataURL("image/jpeg",0.78);
+          setAvatar(document.getElementById("editAvatarPreview"),pendingAvatar,"Pratinjau foto profil","P");
+        };
+        img.src=reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    /* ===== Party finder ===== */
+    let partyTab="find",partyList=[],partyRequests=[],partyMessages=[],partyLoading=false,partyQueued=false,partyChannel=null,partySubscribedOnce=false,partyReloadTimer=null,partyMsgTimer=null,lastPartyMsgAt=0,prevMyPartyId=null,partyDraft="",partyFilter={q:"",job:""};
+    const partyBody=document.getElementById("partyBody"),partyTabsEl=document.getElementById("partyTabs");
+    const ALL_JOBS=Object.values(JOB_GROUPS).flatMap(g=>g.jobs);
+    function mk(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+    function mkBtn(label,cls,fn){const b=mk("button",cls,label);b.type="button";b.addEventListener("click",fn);return b;}
+    const PARTY_STATUS={open:["Terbuka",""],full:["Penuh","full"],running:["Sedang run","running"]};
+    function partyMembers(p){return p.party_members||[];}
+    function memberName(m){return (m.profiles&&m.profiles.ingame_name)||"Pemain";}
+    function hostOf(p){return partyMembers(p).find(m=>m.role==="host")||{profiles:null};}
+    function myParty(){return partyList.find(p=>partyMembers(p).some(m=>m.player_id===currentUser?.id))||null;}
+    function partyRunText(p){
+      if(p.status==="running")return "Sedang berjalan";
+      if(!p.starts_at)return "Jam fleksibel";
+      return new Date(p.starts_at).toLocaleString("id-ID",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+    }
+    function fact(label,value){const d=mk("div");d.append(mk("b","",label),mk("span","",value));return d;}
+    function chipRow(list){const w=mk("div","party-chips");list.forEach(t=>w.appendChild(mk("span","party-chip",t)));return w;}
+
+    /* pemilih job + level (dipakai buat party dan minta gabung; sengaja kosong tiap kali) */
+    function makeJobPicker(){
+      const state={job:"",tab:"rank1"};
+      const root=mk("div","party-jobpick"),picker=mk("div","job-picker"),tabs=mk("div","job-rank-tabs"),grid=mk("div","job-choice-grid"),note=mk("div","job-selection-note","Pilih job untuk menentukan batas level.");
+      const field=mk("div","field"),label=mk("label","","Level "),tag=mk("span","level-limit-label","Pilih job dulu"),lvl=mk("input");
+      label.appendChild(tag);lvl.type="number";lvl.min="1";lvl.inputMode="numeric";lvl.placeholder="Pilih job dulu";lvl.disabled=true;
+      field.append(label,lvl);picker.append(tabs,grid,note);root.append(picker,field);
+      function paint(){
+        tabs.replaceChildren();grid.replaceChildren();
+        Object.entries(JOB_GROUPS).forEach(([key,g])=>{const b=mkBtn(g.label,"job-rank-tab"+(state.tab===key?" active":""),()=>{state.tab=key;paint();});tabs.appendChild(b);});
+        JOB_GROUPS[state.tab].jobs.forEach(j=>grid.appendChild(mkBtn(j,"job-choice"+(state.job===j?" selected":""),()=>{
+          state.job=j;const max=JOB_META[j].max;lvl.disabled=false;lvl.max=String(max);lvl.placeholder="1–"+max;tag.textContent="Maks. "+max;
+          if(lvl.value&&Number(lvl.value)>max)lvl.value=String(max);note.textContent=j+" · "+JOB_META[j].label;paint();})));
+      }
+      paint();
+      return {el:root,get job(){return state.job;},get level(){return Number(lvl.value);},
+        validate(){if(!state.job)return "Pilih job dulu.";const max=JOB_META[state.job].max,v=lvl.value===""?NaN:Number(lvl.value);if(!Number.isInteger(v)||v<1||v>max)return "Level untuk "+state.job+" harus 1–"+max+".";return "";}};
+    }
+    /* pemilih banyak job (job yang dicari), maksimal 6 */
+    function makeJobMulti(max){
+      const sel=[];let tab="rank1";
+      const root=mk("div","party-jobpick party-wanted"),chips=mk("div","party-chips"),picker=mk("div","job-picker"),tabs=mk("div","job-rank-tabs"),grid=mk("div","job-choice-grid");
+      picker.append(tabs,grid);root.append(chips,picker);
+      function paint(){
+        chips.replaceChildren();
+        if(!sel.length)chips.appendChild(mk("small","","Belum ada job dipilih (opsional)."));
+        sel.forEach(j=>{const c=mk("span","party-chip",j);const x=mkBtn("×","",()=>{sel.splice(sel.indexOf(j),1);paint();});x.setAttribute("aria-label","Hapus "+j);c.appendChild(x);chips.appendChild(c);});
+        tabs.replaceChildren();grid.replaceChildren();
+        Object.entries(JOB_GROUPS).forEach(([key,g])=>tabs.appendChild(mkBtn(g.label,"job-rank-tab"+(tab===key?" active":""),()=>{tab=key;paint();})));
+        JOB_GROUPS[tab].jobs.forEach(j=>grid.appendChild(mkBtn(j,"job-choice"+(sel.includes(j)?" selected":""),()=>{
+          const i=sel.indexOf(j);if(i>=0)sel.splice(i,1);else if(sel.length<max)sel.push(j);else showToast("Maksimal "+max+" job.");paint();})));
+      }
+      paint();
+      return {el:root,get jobs(){return sel.slice();}};
+    }
+    function openModal(title,content,okLabel,onOk){
+      const back=mk("div","modal-back"),box=mk("div","modal-box");box.style.maxHeight="88vh";box.style.overflow="auto";
+      const acts=mk("div","modal-actions");
+      const close=()=>back.remove();
+      const ok=mkBtn(okLabel,"mini-btn",async()=>{ok.disabled=true;try{const keep=await onOk();if(keep!==false)close();}finally{ok.disabled=false;}});
+      acts.append(mkBtn("Batal","mini-btn",close),ok);
+      box.append(mk("h3","",title),content,acts);back.appendChild(box);
+      back.addEventListener("click",e=>{if(e.target===back)close();});document.body.appendChild(back);
+    }
+    async function partyRpc(name,args,okMsg){
+      const {error}=await supabaseClient.rpc(name,args);
+      if(error){showToast(error.message||"Terjadi kesalahan.");return false;}
+      if(okMsg)showToast(okMsg);return true;
+    }
+
+    async function loadParty(showLoading=true){
+      if(!authState.loggedIn)return;
+      if(partyLoading){partyQueued=true;return;}
+      partyLoading=true;
+      if(showLoading&&!partyList.length)partyBody.replaceChildren(mk("div","empty","Memuat party..."));
+      try{
+        await ensureSupabaseClient();
+        const [pr,rq]=await Promise.all([
+          supabaseClient.from("parties").select("id,host_id,title,goal,min_stats,wanted_jobs,notes,slots,status,starts_at,created_at,last_activity_at,party_members(player_id,role,job,level,profiles!party_members_player_id_fkey(ingame_name))").order("created_at",{ascending:false}).limit(100),
+          supabaseClient.from("party_join_requests").select("id,party_id,player_id,job,level,note,status,created_at,profiles!party_join_requests_player_id_fkey(ingame_name)").order("created_at",{ascending:true})]);
+        if(pr.error)throw pr.error;if(rq.error)throw rq.error;
+        partyList=pr.data||[];partyRequests=rq.data||[];
+        const mine=myParty();
+        if(mine)await loadPartyMessages(mine.id,false);else partyMessages=[];
+        if(prevMyPartyId&&!mine)showToast("Kamu tidak lagi ada di party itu (selesai, ditutup, atau kedaluwarsa).");
+        if(mine&&!prevMyPartyId&&partyTab==="create")partyTab="mine";
+        prevMyPartyId=mine?mine.id:null;
+        subscribePartyRealtime();
+        renderParty();
+      }catch(error){
+        const box=mk("div","empty");box.append(mk("b","","Party gagal dimuat"),mk("p","",error.message||"Periksa koneksi dan izin database."));partyBody.replaceChildren(box);
+      }finally{
+        partyLoading=false;if(partyQueued){partyQueued=false;loadParty(false);}
+      }
+    }
+    async function loadPartyMessages(partyId,render=true){
+      const {data,error}=await supabaseClient.from("party_messages").select("id,body,created_at,sender_id").eq("party_id",partyId).order("created_at",{ascending:true}).limit(200);
+      if(error)throw error;
+      partyMessages=data||[];
+      if(render)renderPartyChatList();
+    }
+    function schedulePartyReload(){clearTimeout(partyReloadTimer);partyReloadTimer=setTimeout(()=>loadParty(false),350);}
+    function subscribePartyRealtime(){
+      if(!supabaseClient||partyChannel)return;
+      partyChannel=supabaseClient.channel("alcait-party-live")
+        .on("postgres_changes",{event:"*",schema:"public",table:"parties"},schedulePartyReload)
+        .on("postgres_changes",{event:"*",schema:"public",table:"party_members"},schedulePartyReload)
+        .on("postgres_changes",{event:"*",schema:"public",table:"party_join_requests"},schedulePartyReload)
+        .on("postgres_changes",{event:"*",schema:"public",table:"party_messages"},()=>{
+          const mine=myParty();if(!mine)return;clearTimeout(partyMsgTimer);
+          partyMsgTimer=setTimeout(()=>loadPartyMessages(mine.id).catch(()=>{}),250);})
+        .subscribe(status=>{if(status==="SUBSCRIBED"){if(partySubscribedOnce)loadParty(false);partySubscribedOnce=true;}});
+    }
+    function stopPartyRealtime(){
+      clearTimeout(partyReloadTimer);clearTimeout(partyMsgTimer);
+      if(partyChannel&&supabaseClient){supabaseClient.removeChannel(partyChannel);partyChannel=null;}
+      partySubscribedOnce=false;
+    }
+    function resetPartyState(){stopPartyRealtime();partyList=[];partyRequests=[];partyMessages=[];prevMyPartyId=null;partyTab="find";partyDraft="";}
+
+    function renderParty(){
+      renderPartyTabs();
+      if(partyTab==="create"){if(!partyBody.querySelector(".party-form"))renderPartyCreate();return;}
+      if(partyTab==="mine")renderPartyMine();else renderPartyFind();
+    }
+    function renderPartyTabs(){
+      partyTabsEl.replaceChildren();
+      const mine=myParty(),pending=mine&&mine.host_id===currentUser?.id?partyRequests.filter(r=>r.party_id===mine.id&&r.status==="pending").length:0;
+      [["find","Cari Party"],["mine","Party Saya"],["create","Buat Party"]].forEach(([key,label])=>{
+        const b=mkBtn(label,"party-tab"+(partyTab===key?" active":""),()=>{partyTab=key;partyBody.replaceChildren();renderParty();});
+        if(key==="mine"&&pending)b.appendChild(mk("span","dot",String(pending)));
+        partyTabsEl.appendChild(b);
+      });
+    }
+
+    /* --- Cari Party --- */
+    function renderPartyFind(){
+      const wrap=mk("div","party-wrap");
+      const mine=myParty();
+      if(mine){const ban=mk("div","party-banner");ban.append(mk("span","","Kamu sudah ada di party “"+mine.title+"”."),mkBtn("Buka Party Saya","btn btn-outline",()=>{partyTab="mine";renderParty();}));wrap.appendChild(ban);}
+      const f=mk("div","party-filter"),q=mk("input"),js=mk("select");
+      q.type="search";q.placeholder="Cari judul, tujuan, atau nama ketua";q.value=partyFilter.q;q.maxLength=60;
+      js.appendChild(new Option("Semua job dicari",""));ALL_JOBS.forEach(j=>js.appendChild(new Option(j,j)));js.value=partyFilter.job;
+      const list=mk("div","party-list");
+      const draw=()=>{
+        list.replaceChildren();
+        const term=partyFilter.q.trim().toLowerCase();
+        const rows=partyList.filter(p=>(!partyFilter.job||(p.wanted_jobs||[]).includes(partyFilter.job))&&(!term||[p.title,p.goal,p.min_stats,memberName(hostOf(p))].some(t=>(t||"").toLowerCase().includes(term))))
+          .sort((a,b)=>(a.status==="open"?0:1)-(b.status==="open"?0:1));
+        if(!rows.length){const e=mk("div","empty");e.append(mk("b","",partyList.length?"Tidak ada party yang cocok":"Belum ada party"),mk("p","",partyList.length?"Coba ubah pencarian atau filter job.":"Jadilah yang pertama membuat party."));list.appendChild(e);return;}
+        rows.forEach(p=>list.appendChild(partyCard(p,mine)));
+      };
+      q.addEventListener("input",()=>{partyFilter.q=q.value;draw();});js.addEventListener("change",()=>{partyFilter.job=js.value;draw();});
+      f.append(q,js);wrap.append(f,list);partyBody.replaceChildren(wrap);draw();
+    }
+    function partyCard(p,mine){
+      const c=mk("div","party-card"+(p.status!=="open"?" dim":""));
+      const top=mk("div","party-card-top"),left=mk("div");
+      left.appendChild(mk("h3","",p.title));if(p.goal)left.appendChild(mk("div","party-goal",p.goal));
+      const st=PARTY_STATUS[p.status]||[p.status,""];top.append(left,mk("span","party-pill "+st[1],st[0]));c.appendChild(top);
+      const facts=mk("div","party-facts");
+      facts.appendChild(fact("Ketua",memberName(hostOf(p))));
+      facts.appendChild(fact("Slot",partyMembers(p).length+" / "+p.slots));
+      facts.appendChild(fact("Jam run",partyRunText(p)));
+      if(p.min_stats)facts.appendChild(fact("Statistik min.",p.min_stats));
+      c.appendChild(facts);
+      if((p.wanted_jobs||[]).length){const w=mk("div");w.appendChild(mk("small","","Mencari: "));w.appendChild(chipRow(p.wanted_jobs));c.appendChild(w);}
+      if(p.notes)c.appendChild(mk("div","party-goal",p.notes));
+      const acts=mk("div","party-actions");
+      const req=partyRequests.find(r=>r.party_id===p.id&&r.player_id===currentUser?.id);
+      const isMine=mine&&mine.id===p.id;
+      if(p.host_id!==currentUser?.id)acts.appendChild(mkBtn("Lapor","party-link",()=>reportParty(p)));
+      if(isMine)acts.appendChild(mkBtn("Party kamu","btn btn-outline",()=>{partyTab="mine";renderParty();}));
+      else if(mine){const b=mkBtn("Kamu sudah di party","btn btn-outline",()=>{});b.disabled=true;acts.appendChild(b);}
+      else if(p.status==="running"){const b=mkBtn("Sedang berjalan","btn btn-outline",()=>{});b.disabled=true;acts.appendChild(b);}
+      else if(p.status==="full"){const b=mkBtn("Slot penuh","btn btn-outline",()=>{});b.disabled=true;acts.appendChild(b);}
+      else if(req&&req.status==="rejected"){const b=mkBtn("Ditolak","btn btn-outline",()=>{});b.disabled=true;acts.appendChild(b);}
+      else if(req){acts.appendChild(mkBtn("Batalkan permintaan","btn btn-outline",()=>cancelRequest(req)));}
+      else acts.appendChild(mkBtn("Minta gabung","btn btn-primary",()=>openJoin(p)));
+      c.appendChild(acts);return c;
+    }
+    function openJoin(p){
+      const picker=makeJobPicker(),box=mk("div","party-form"),note=mk("input");
+      note.maxLength=120;note.placeholder="Catatan untuk ketua (opsional)";
+      const hint=mk("small","","Pilih job dan level yang akan kamu pakai di run ini.");
+      const nf=mk("div","field");nf.appendChild(note);box.append(hint,picker.el,nf);
+      openModal("Minta gabung: "+p.title,box,"Kirim permintaan",async()=>{
+        const err=picker.validate();if(err){showToast(err);return false;}
+        const ok=await partyRpc("party_request_join",{p_party_id:p.id,p_job:picker.job,p_level:picker.level,p_note:note.value.trim()||null},"Permintaan terkirim. Tunggu jawaban ketua.");
+        if(!ok){loadParty(false);return false;}
+        await loadParty(false);
+      });
+    }
+    async function cancelRequest(req){
+      const {data,error}=await supabaseClient.from("party_join_requests").delete().eq("id",req.id).select("id");
+      if(error){showToast(error.message);return;}
+      if(!data||!data.length){showToast("Permintaan sudah tidak ada.");}
+      else showToast("Permintaan dibatalkan.");
+      loadParty(false);
+    }
+    async function reportParty(p){
+      const reason=await askText("Laporkan party ini","Jelaskan masalahnya (minimal 5 karakter)");
+      if(reason===null)return;
+      if(reason.length<5){showToast("Alasan minimal 5 karakter.");return;}
+      const {error}=await supabaseClient.from("reports").insert({reporter_id:currentUser.id,target_type:"party",target_id:p.id,reason});
+      if(error){showToast(error.code==="23505"?"Party ini sudah kamu laporkan.":"Gagal mengirim laporan: "+error.message);return;}
+      showToast("Laporan terkirim. Terima kasih.");
+    }
+
+    /* --- Party Saya --- */
+    function renderPartyMine(){
+      const wrap=mk("div","party-wrap"),mine=myParty();
+      if(!mine){
+        const e=mk("div","empty");e.append(mk("b","","Kamu belum ada di party"),mk("p","","Cari party yang cocok atau buat party sendiri."));
+        const row=mk("div","party-actions");row.style.justifyContent="center";
+        row.append(mkBtn("Cari Party","btn btn-outline",()=>{partyTab="find";renderParty();}),mkBtn("Buat Party","btn btn-primary",()=>{partyTab="create";partyBody.replaceChildren();renderParty();}));
+        e.appendChild(row);wrap.appendChild(e);
+        const my=partyRequests.filter(r=>r.player_id===currentUser?.id);
+        if(my.length){
+          const sec=mk("div","party-section");sec.appendChild(mk("h4","","Permintaan gabung kamu"));
+          my.forEach(r=>{
+            const p=partyList.find(x=>x.id===r.party_id),row2=mk("div","party-member"),info=mk("div");
+            info.append(mk("b","",p?p.title:"Party"),mk("small","",r.job+" · Lv. "+r.level+" · "+(r.status==="rejected"?"Ditolak":"Menunggu ketua")));
+            const btns=mk("div","btns");btns.appendChild(mkBtn(r.status==="rejected"?"Hapus":"Batalkan","mini-btn",()=>cancelRequest(r)));
+            row2.append(info,btns);sec.appendChild(row2);
+          });
+          wrap.appendChild(sec);
+        }
+        partyBody.replaceChildren(wrap);return;
+      }
+      const isHost=mine.host_id===currentUser?.id;
+      const card=mk("div","party-card"),top=mk("div","party-card-top"),left=mk("div");
+      left.appendChild(mk("h3","",mine.title));if(mine.goal)left.appendChild(mk("div","party-goal",mine.goal));
+      const st=PARTY_STATUS[mine.status]||[mine.status,""];top.append(left,mk("span","party-pill "+st[1],st[0]));card.appendChild(top);
+      const facts=mk("div","party-facts");
+      facts.appendChild(fact("Slot",partyMembers(mine).length+" / "+mine.slots));
+      facts.appendChild(fact("Jam run",partyRunText(mine)));
+      if(mine.min_stats)facts.appendChild(fact("Statistik min.",mine.min_stats));
+      card.appendChild(facts);
+      if((mine.wanted_jobs||[]).length){const w=mk("div");w.appendChild(mk("small","","Mencari: "));w.appendChild(chipRow(mine.wanted_jobs));card.appendChild(w);}
+      if(mine.notes)card.appendChild(mk("div","party-goal",mine.notes));
+      const acts=mk("div","party-actions");
+      if(isHost){
+        if(mine.status!=="running")acts.appendChild(mkBtn("Mulai run","btn btn-outline",()=>startRun(mine)));
+        acts.appendChild(mkBtn(mine.status==="running"?"Run selesai":"Tutup party","btn btn-primary",()=>finishParty(mine)));
+      }else acts.appendChild(mkBtn("Keluar party","btn btn-outline",()=>leaveParty(mine)));
+      card.appendChild(acts);wrap.appendChild(card);
+
+      const ms=mk("div","party-section");ms.appendChild(mk("h4","","Anggota"));
+      partyMembers(mine).slice().sort((a,b)=>(b.role==="host")-(a.role==="host")).forEach(m=>{
+        const row=mk("div","party-member"),info=mk("div");
+        info.append(mk("b","",memberName(m)+(m.role==="host"?" · Ketua":"")),mk("small","",(m.job||"Job belum diatur")+(m.level?" · Lv. "+m.level:"")));
+        row.appendChild(info);
+        if(isHost&&m.player_id!==currentUser.id){const btns=mk("div","btns");btns.appendChild(mkBtn("Keluarkan","mini-btn",()=>kickMember(mine,m)));row.appendChild(btns);}
+        ms.appendChild(row);
+      });
+      wrap.appendChild(ms);
+
+      if(isHost){
+        const reqs=partyRequests.filter(r=>r.party_id===mine.id&&r.status==="pending");
+        const rs=mk("div","party-section");rs.appendChild(mk("h4","","Permintaan gabung ("+reqs.length+")"));
+        if(!reqs.length)rs.appendChild(mk("div","party-note",mine.status==="running"?"Party sudah berjalan, tidak menerima anggota baru.":"Belum ada permintaan."));
+        reqs.forEach(r=>{
+          const row=mk("div","party-member"),info=mk("div");
+          info.append(mk("b","",(r.profiles&&r.profiles.ingame_name)||"Pemain"),mk("small","",r.job+" · Lv. "+r.level+(r.note?" · “"+r.note+"”":"")));
+          const btns=mk("div","btns");
+          btns.append(mkBtn("Tolak","mini-btn",()=>respondRequest(r,false)),mkBtn("Terima","mini-btn",()=>respondRequest(r,true)));
+          row.append(info,btns);rs.appendChild(row);
+        });
+        wrap.appendChild(rs);
+      }
+
+      const cs=mk("div","party-section");cs.appendChild(mk("h4","","Chat party"));
+      const chat=mk("div","party-chat"),list=mk("div","party-chat-list");list.id="partyChatList";
+      const form=mk("form","chat-compose"),inp=mk("input");inp.id="partyChatInput";inp.maxLength=500;inp.placeholder="Tulis pesan...";inp.autocomplete="off";inp.value=partyDraft;
+      inp.addEventListener("input",()=>{partyDraft=inp.value;});
+      const send=mk("button","btn btn-primary","Kirim");send.type="submit";form.append(inp,send);
+      form.addEventListener("submit",async e=>{e.preventDefault();await sendPartyMessage(mine,send);});
+      chat.append(list,form);cs.appendChild(chat);wrap.appendChild(cs);
+      partyBody.replaceChildren(wrap);renderPartyChatList();
+    }
+    function renderPartyChatList(){
+      const list=document.getElementById("partyChatList");if(!list)return;
+      const mine=myParty();if(!mine)return;
+      list.replaceChildren();
+      if(!partyMessages.length)list.appendChild(mk("div","party-note","Belum ada pesan. Sapa anggota party."));
+      partyMessages.forEach(m=>{
+        const mem=partyMembers(mine).find(x=>x.player_id===m.sender_id),mineMsg=m.sender_id===currentUser?.id;
+        const item=mk("div","message"+(mineMsg?" mine":""));
+        item.append(mk("div","message-meta",(mem?memberName(mem):"Pemain")+(mem&&mem.job?" · "+mem.job+(mem.level?" · Lv. "+mem.level:""):"")+" · "+chatTime(m.created_at)),mk("div","message-text",m.body));
+        const acts=mk("div","message-actions");
+        if(!mineMsg)acts.appendChild(mkBtn("Lapor","msg-act",()=>reportMessage({id:m.id})));
+        if(mineMsg||mine.host_id===currentUser?.id||isStaff())acts.appendChild(mkBtn("Hapus","msg-act danger",()=>deletePartyMessage(m)));
+        if(acts.childNodes.length)item.appendChild(acts);
+        list.appendChild(item);
+      });
+      list.scrollTop=list.scrollHeight;
+    }
+    async function sendPartyMessage(mine,btn){
+      const inp=document.getElementById("partyChatInput"),value=inp.value.trim();if(!value)return;
+      const wait=3000-(Date.now()-lastPartyMsgAt);if(wait>0){showToast("Tunggu "+Math.ceil(wait/1000)+" detik sebelum mengirim lagi.");return;}
+      btn.disabled=true;
+      try{
+        const {data,error}=await supabaseClient.from("party_messages").insert({party_id:mine.id,sender_id:currentUser.id,body:value}).select("id,body,created_at,sender_id").single();
+        if(error)throw error;
+        lastPartyMsgAt=Date.now();inp.value="";partyDraft="";
+        if(!partyMessages.some(x=>x.id===data.id))partyMessages.push(data);
+        renderPartyChatList();
+      }catch(error){showToast("Pesan gagal dikirim: "+error.message);}
+      finally{btn.disabled=false;}
+    }
+    async function deletePartyMessage(m){
+      if(!confirm("Hapus pesan ini?"))return;
+      const {data,error}=await supabaseClient.from("party_messages").delete().eq("id",m.id).select("id");
+      if(error){showToast("Gagal menghapus: "+error.message);return;}
+      if(!data||!data.length){showToast("Pesan ini tidak bisa kamu hapus.");return;}
+      partyMessages=partyMessages.filter(x=>x.id!==m.id);renderPartyChatList();showToast("Pesan dihapus.");
+    }
+    async function respondRequest(r,accept){
+      const ok=await partyRpc("party_respond",{p_request_id:r.id,p_accept:accept},accept?"Pemain diterima.":"Permintaan ditolak.");
+      loadParty(false);return ok;
+    }
+    async function startRun(p){
+      if(!confirm("Mulai run? Setelah ini party tidak menerima anggota baru."))return;
+      await partyRpc("party_start",{p_party_id:p.id},"Run dimulai.");loadParty(false);
+    }
+    async function finishParty(p){
+      const msg=p.status==="running"?"Run selesai? Party dan chatnya akan dihapus untuk semua anggota.":"Tutup party? Party dan chatnya akan dihapus untuk semua anggota.";
+      if(!confirm(msg))return;
+      if(await partyRpc("party_finish",{p_party_id:p.id},p.status==="running"?"Run selesai. Party dihapus.":"Party ditutup.")){prevMyPartyId=null;partyTab="find";}
+      loadParty(false);
+    }
+    async function leaveParty(p){
+      if(!confirm("Keluar dari party ini?"))return;
+      const {data,error}=await supabaseClient.from("party_members").delete().eq("party_id",p.id).eq("player_id",currentUser.id).select("player_id");
+      if(error){showToast(error.message);return;}
+      if(!data||!data.length){showToast("Tidak bisa keluar dari party ini.");return;}
+      prevMyPartyId=null;partyTab="find";showToast("Kamu keluar dari party.");loadParty(false);
+    }
+    async function kickMember(p,m){
+      if(!confirm("Keluarkan "+memberName(m)+" dari party?"))return;
+      const {data,error}=await supabaseClient.from("party_members").delete().eq("party_id",p.id).eq("player_id",m.player_id).select("player_id");
+      if(error){showToast(error.message);return;}
+      if(!data||!data.length){showToast("Anggota tidak bisa dikeluarkan.");return;}
+      showToast("Anggota dikeluarkan.");loadParty(false);
+    }
+
+    /* --- Buat Party --- */
+    function renderPartyCreate(){
+      if(myParty()){
+        const e=mk("div","empty");e.append(mk("b","","Kamu sudah ada di party"),mk("p","","Keluar atau tutup party kamu dulu sebelum membuat yang baru."));
+        e.appendChild(mkBtn("Buka Party Saya","btn btn-primary",()=>{partyTab="mine";renderParty();}));
+        partyBody.replaceChildren(e);return;
+      }
+      const form=mk("form","party-form party-wrap");
+      const fld=(label,el,hint)=>{const d=mk("div","field");const l=mk("label","",label);d.append(l,el);if(hint)d.appendChild(mk("small","",hint));return d;};
+      const title=mk("input");title.maxLength=50;title.required=true;title.placeholder="Contoh: Run cepat malam";
+      const goal=mk("input");goal.maxLength=60;goal.placeholder="Contoh: Dungeon X / farming / event";
+      const stats=mk("textarea");stats.maxLength=120;stats.placeholder="Tulis sendiri, contoh: ATK 1500+, HP 20k+, DEF 800+";
+      const when=mk("input");when.type="datetime-local";
+      const slots=mk("select");for(let i=2;i<=6;i++)slots.appendChild(new Option(i+" pemain (termasuk kamu)",String(i)));slots.value="4";
+      const wanted=makeJobMulti(6),mine=makeJobPicker();
+      const notes=mk("textarea");notes.maxLength=200;notes.placeholder="Aturan, bawa item apa, voice chat, dll. (opsional)";
+      const row=mk("div","row2");row.append(fld("Jam run (opsional)",when,"Kosongkan kalau jamnya fleksibel."),fld("Jumlah slot",slots));
+      const mineBox=mk("div","field");mineBox.append(mk("label","","Job dan level kamu di run ini"),mine.el);
+      const wantBox=mk("div","field");wantBox.append(mk("label","","Job yang dicari (maks. 6)"),wanted.el);
+      const submit=mk("button","btn btn-primary","Buat party");submit.type="submit";
+      const acts=mk("div","party-actions");acts.appendChild(submit);
+      form.append(fld("Judul party",title),fld("Tujuan",goal),fld("Statistik minimum",stats,"Isi bebas sesuai kebutuhan party kamu."),row,wantBox,mineBox,fld("Catatan",notes),acts);
+      form.addEventListener("submit",async e=>{
+        e.preventDefault();
+        const err=mine.validate();if(err){showToast(err);return;}
+        let startsAt=null;if(when.value){const d=new Date(when.value);if(isNaN(d)){showToast("Jam run tidak valid.");return;}startsAt=d.toISOString();}
+        submit.disabled=true;
+        const ok=await partyRpc("party_create",{p_title:title.value.trim(),p_goal:goal.value.trim()||null,p_min_stats:stats.value.trim()||null,p_wanted_jobs:wanted.jobs,p_slots:Number(slots.value),p_starts_at:startsAt,p_notes:notes.value.trim()||null,p_job:mine.job,p_level:mine.level},"Party dibuat.");
+        submit.disabled=false;
+        if(ok){partyTab="mine";partyBody.replaceChildren();await loadParty(false);}
+      });
+      partyBody.replaceChildren(form);
+    }
+
+
+    /* ===== Guide ===== */
+    let guideData=null,guideTab="boss",guideBoss=null,guideRole=null,guideQuery="",guideOpenItem=null;
+    const guideBodyEl=document.getElementById("guideBody"),guideTabsEl=document.getElementById("guideTabs");
+    async function loadGuide(){
+      if(guideData){renderGuide();return;}
+      guideBodyEl.replaceChildren(mk("div","empty","Memuat guide..."));
+      try{
+        const client=await ensureSupabaseClient();
+        const [b,r,i,st]=await Promise.all([
+          client.from("guide_bosses").select("key,name,source,sort").order("sort"),
+          client.from("guide_rows").select("boss_key,sort,t,s,p,r,h,d").order("boss_key").order("sort").limit(5000),
+          client.from("guide_items").select("id,title,intro,blocks,sort").order("sort"),
+          client.from("guide_settings").select("key,value")
+        ]);
+        const err=b.error||r.error||i.error||st.error;
+        if(err)throw err;
+        const byBoss={};
+        (r.data||[]).forEach(x=>{(byBoss[x.boss_key]=byBoss[x.boss_key]||[]).push({t:x.t,s:x.s,p:x.p,r:x.r,h:x.h,d:x.d});});
+        const set={};(st.data||[]).forEach(x=>{set[x.key]=x.value;});
+        guideData={
+          bosses:(b.data||[]).map(x=>({key:x.key,name:x.name,source:x.source,rows:byBoss[x.key]||[]})),
+          items:{note:set.items_note||"",sources:set.items_sources||[],bossLinks:set.boss_links||{},
+            sections:(i.data||[]).map(x=>({id:x.id,title:x.title,intro:x.intro,blocks:x.blocks||[]}))}
+        };
+        renderGuide();
+      }catch(error){
+        const box=mk("div","empty");box.append(mk("b","","Guide gagal dimuat"),mk("p","","Periksa koneksi lalu coba lagi."));
+        box.appendChild(mkBtn("Coba lagi","btn btn-outline",loadGuide));guideBodyEl.replaceChildren(box);
+      }
+    }
+    function renderGuide(){
+      guideTabsEl.replaceChildren();
+      [["boss","Boss"],["items","Item & Drop"]].forEach(([k,l])=>guideTabsEl.appendChild(mkBtn(l,"guide-tab"+(guideTab===k?" active":""),()=>{guideTab=k;guideBoss=null;guideQuery="";renderGuide();})));
+      if(guideTab==="items")renderGuideItems();
+      else if(guideBoss)renderBossDetail();
+      else renderBossList();
+    }
+    function renderBossList(){
+      const wrap=mk("div","guide-wrap"),grid=mk("div","guide-boss-grid");
+      guideData.bosses.forEach(b=>{
+        const p=guidePartition(b.rows),roles=guideRoleKeys(b.rows).length;
+        const card=mkBtn("","guide-boss",()=>{guideBoss=b.key;guideRole=null;guideQuery="";renderGuide();window.scrollTo({top:0});});
+        card.append(mk("b","",b.name),mk("small","",[p.mech.length?p.mech.length+" mekanik":"",roles?roles+" role":"",p.stats.length?"stat minimum":"",p.party.length?"komposisi party":""].filter(Boolean).join(" · ")));
+        grid.appendChild(card);
+      });
+      wrap.appendChild(grid);guideBodyEl.replaceChildren(wrap);
+    }
+    /* bagi baris CSV ke bagian tampilan; tiap baris masuk tepat satu bagian */
+    function guideRoleKeys(rows){
+      const keys=[];rows.forEach(r=>{if((r.t==="role"||r.t==="deck")&&r.r&&!keys.includes(r.r))keys.push(r.r);});return keys;
+    }
+    function guidePartition(rows){
+      const roleKeys=guideRoleKeys(rows),out={party:[],stats:[],equip:[],mech:[],role:[],notes:[],gloss:[]};
+      rows.forEach(r=>{
+        if(r.t==="party"||(r.t==="note"&&r.s==="Persiapan"))out.party.push(r);
+        else if(r.t==="stats")out.stats.push(r);
+        else if(r.t==="equipment")out.equip.push(r);
+        else if(r.t==="mechanic")out.mech.push(r);
+        else if(r.t==="glossary")out.gloss.push(r);
+        else if(r.t==="role"||r.t==="deck"||(r.t==="note"&&roleKeys.includes(r.r)))out.role.push(r);
+        else out.notes.push(r);
+      });
+      return out;
+    }
+    function guideMatch(r){
+      const q=guideQuery.trim().toLowerCase();if(!q)return true;
+      return (r.h+" "+r.d+" "+r.r+" "+r.s+" "+r.p).toLowerCase().includes(q);
+    }
+    function guideRow(r,withRole){
+      const row=mk("div","guide-row"),top=mk("div","guide-row-top");
+      top.appendChild(mk("b","",r.h||r.s));
+      if(withRole&&r.r)top.appendChild(mk("span","guide-tag",r.r));
+      if(r.p)top.appendChild(mk("span","guide-tag",r.p));
+      row.append(top,mk("p","",r.d));return row;
+    }
+    function guideSection(title,count,open){
+      const d=mk("details","guide-sec");if(open)d.open=true;
+      const s=mk("summary","",title);s.appendChild(mk("span","",String(count)));d.appendChild(s);
+      const body=mk("div","guide-body");d.appendChild(body);return {el:d,body};
+    }
+    function renderBossDetail(){
+      const b=guideData.bosses.find(x=>x.key===guideBoss);if(!b){guideBoss=null;renderGuide();return;}
+      const wrap=mk("div","guide-wrap"),head=mk("div","guide-head");
+      head.append(mkBtn("← Semua boss","btn btn-outline",()=>{guideBoss=null;guideQuery="";renderGuide();}),mk("h2","",b.name));
+      wrap.appendChild(head);
+      if(b.source)wrap.appendChild(mk("p","guide-src","Sumber: "+b.source));
+      const link=guideData.items.bossLinks[b.key];
+      if(link)wrap.appendChild(mkBtn("Lihat drop dan item terkait","btn btn-outline",()=>{guideTab="items";guideBoss=null;guideOpenItem=link;renderGuide();}));
+      const search=mk("input","guide-search");search.type="search";search.placeholder="Cari di guide "+b.name+" (skill, serangan, role)";search.value=guideQuery;search.maxLength=60;search.style.marginTop="12px";
+      const secs=mk("div");
+      const draw=(keepOpen)=>{
+        const prev=new Set(keepOpen?[...secs.querySelectorAll("details[open]")].map(d=>d.dataset.t):[]);
+        secs.replaceChildren();
+        const p=guidePartition(b.rows),searching=guideQuery.trim()!=="";let shown=0;
+        const sec=(title,count,defOpen)=>{const s=guideSection(title,count,searching||(keepOpen?prev.has(title):defOpen));s.el.dataset.t=title;return s;};
+        const addPlain=(title,rows,defOpen)=>{
+          const f=rows.filter(guideMatch);if(!f.length)return;shown+=f.length;
+          const s=sec(title,f.length,defOpen);f.forEach(r=>s.body.appendChild(guideRow(r,true)));secs.appendChild(s.el);
+        };
+        addPlain("Party dan persiapan",p.party,true);
+        addPlain("Stat minimum",p.stats,true);
+        addPlain("Equipment",p.equip,false);
+        const mech=p.mech.filter(guideMatch);
+        if(mech.length){
+          shown+=mech.length;const s=sec("Mekanik boss",mech.length,false);let last=null;
+          mech.forEach(r=>{const ph=r.p||"Umum";if(ph!==last){s.body.appendChild(mk("div","guide-phase",ph));last=ph;}
+            s.body.appendChild(guideRow(Object.assign({},r,{p:""}),true));});
+          secs.appendChild(s.el);
+        }
+        const roleKeys=guideRoleKeys(b.rows);
+        if(roleKeys.length){
+          if(!guideRole||!roleKeys.includes(guideRole))guideRole=roleKeys[0];
+          const pool=p.role.filter(r=>searching?guideMatch(r):r.r===guideRole);
+          if(pool.length||!searching){
+            const s=sec("Tugas per role",pool.length,false);
+            if(!searching){
+              const chips=mk("div","guide-roles");
+              roleKeys.forEach(k=>chips.appendChild(mkBtn(k,"guide-role"+(k===guideRole?" active":""),()=>{guideRole=k;draw(true);})));
+              s.body.appendChild(chips);
+            }
+            const decks=pool.filter(r=>r.t==="deck"||/deck$/i.test(r.s)),rest=pool.filter(r=>!decks.includes(r));
+            [...decks,...rest].forEach(r=>s.body.appendChild(guideRow(r,searching)));
+            shown+=pool.length;secs.appendChild(s.el);
+          }
+        }
+        addPlain("Catatan",p.notes,false);
+        addPlain("Istilah",p.gloss,false);
+        if(!shown)secs.appendChild(mk("div","empty","Tidak ada hasil untuk pencarian ini."));
+      };
+      search.addEventListener("input",()=>{guideQuery=search.value;draw(false);});
+      wrap.append(search,secs);guideBodyEl.replaceChildren(wrap);draw(false);
+    }
+    function renderGuideItems(){
+      const it=guideData.items,wrap=mk("div","guide-wrap");
+      wrap.appendChild(mk("div","guide-note",it.note));
+      it.sections.forEach(sec=>{
+        const s=guideSection(sec.title,"",guideOpenItem===sec.id);s.el.id="guide-item-"+sec.id;
+        if(sec.intro)s.body.appendChild(mk("p","guide-note",sec.intro));
+        sec.blocks.forEach(bl=>{
+          if(bl.type==="text")s.body.appendChild(mk("p","guide-row",bl.text));
+          else if(bl.type==="heading")s.body.appendChild(mk("div","guide-h",bl.text));
+          else if(bl.type==="list"){const ul=mk("ul","guide-list");bl.items.forEach(t=>ul.appendChild(mk("li","",t)));s.body.appendChild(ul);}
+          else if(bl.type==="table"){
+            const w=mk("div","guide-table-wrap"),t=mk("table"),thead=mk("thead"),tr=mk("tr");
+            bl.cols.forEach(c=>tr.appendChild(mk("th","",c)));thead.appendChild(tr);t.appendChild(thead);
+            const tb=mk("tbody");bl.rows.forEach(r=>{const x=mk("tr");r.forEach(c=>x.appendChild(mk("td","",c)));tb.appendChild(x);});
+            t.appendChild(tb);w.appendChild(t);s.body.appendChild(w);
+          }
+        });
+        wrap.appendChild(s.el);
+      });
+      const src=mk("div","guide-links");src.appendChild(mk("span","","Sumber:"));
+      it.sources.forEach(x=>{const a=mk("a","",x.title);a.href=x.url;a.target="_blank";a.rel="noopener noreferrer";src.appendChild(a);});
+      wrap.appendChild(src);guideBodyEl.replaceChildren(wrap);
+      if(guideOpenItem){const el=document.getElementById("guide-item-"+guideOpenItem);guideOpenItem=null;if(el)setTimeout(()=>el.scrollIntoView({block:"start"}),30);}
+    }
+
+    renderJobChoices();
+    renderChat();
+    renderProfile();
+    restoreAuthSession();
+
+
+  </script>
+</body>
+</html>
