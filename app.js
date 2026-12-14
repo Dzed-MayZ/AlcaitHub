@@ -1769,7 +1769,79 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     renderProfile();
     restoreAuthSession();
 
-/* ---- PWA: service worker + tombol pasang ---- */
+/* ---- PWA: service worker + instalasi aplikasi ---- */
 if("serviceWorker" in navigator&&location.protocol==="https:"){
-  window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{});});
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("Service worker gagal didaftarkan:",error));
+  });
 }
+
+(function setupPwaInstall(){
+  const installBtn=document.getElementById("installAppBtn");
+  const installHint=document.getElementById("installAppHint");
+  if(!installBtn||!installHint)return;
+
+  let deferredPrompt=null;
+  const isStandalone=()=>{
+    return window.matchMedia("(display-mode: standalone)").matches ||
+      window.matchMedia("(display-mode: fullscreen)").matches ||
+      window.navigator.standalone===true;
+  };
+  const isIos=()=>/iphone|ipad|ipod/i.test(window.navigator.userAgent);
+
+  function markInstalled(){
+    installBtn.hidden=true;
+    installHint.textContent="Alcait sudah terpasang di perangkat ini.";
+  }
+
+  if(isStandalone()){
+    markInstalled();
+    return;
+  }
+
+  window.addEventListener("beforeinstallprompt",event=>{
+    event.preventDefault();
+    deferredPrompt=event;
+    installBtn.disabled=false;
+    installHint.textContent="Alcait siap dipasang sebagai aplikasi.";
+  });
+
+  window.addEventListener("appinstalled",()=>{
+    deferredPrompt=null;
+    markInstalled();
+    if(typeof showToast==="function")showToast("Alcait berhasil dipasang.");
+  });
+
+  installBtn.addEventListener("click",async()=>{
+    if(isStandalone()){
+      markInstalled();
+      return;
+    }
+
+    if(deferredPrompt){
+      const promptEvent=deferredPrompt;
+      deferredPrompt=null;
+      try{
+        await promptEvent.prompt();
+        const choice=await promptEvent.userChoice;
+        if(choice&&choice.outcome==="accepted"){
+          installHint.textContent="Permintaan pemasangan diterima. Tunggu sampai proses selesai.";
+        }else{
+          installHint.textContent="Pemasangan dibatalkan. Kamu bisa mencoba lagi nanti.";
+        }
+      }catch(error){
+        console.warn("Prompt instalasi tidak dapat dibuka:",error);
+        installHint.textContent="Gunakan menu browser untuk memasang Alcait.";
+      }
+      return;
+    }
+
+    if(isIos()){
+      installHint.textContent="Di Safari: tekan Bagikan, lalu pilih Tambahkan ke Layar Utama.";
+      if(typeof showToast==="function")showToast("Safari: Bagikan → Tambahkan ke Layar Utama.");
+    }else{
+      installHint.textContent="Jika opsi otomatis belum muncul, buka menu browser ⋮ lalu pilih Install aplikasi atau Tambahkan ke layar utama.";
+      if(typeof showToast==="function")showToast("Buka menu browser ⋮ lalu pilih Install aplikasi / Tambahkan ke layar utama.");
+    }
+  });
+})();

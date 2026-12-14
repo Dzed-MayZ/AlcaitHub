@@ -10,7 +10,13 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/webp" href="Assets/alcaithub-mark.webp">
   <link rel="apple-touch-icon" href="Assets/alcaithub-mark.webp">
-  <link rel="stylesheet" href="style.css?v=0.28">
+  <link rel="stylesheet" href="style.css?v=0.28">\n  <style>
+    .pwa-install-panel{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:15px}
+    .pwa-install-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 17px;font-weight:800;border-radius:11px}
+    .pwa-install-btn:disabled{opacity:.65;cursor:wait}
+    .pwa-install-panel small{flex:1 1 180px;color:var(--muted);font-size:11.5px;line-height:1.5}
+  </style>
+
 </head>
 <body class="home-reference">
   <header class="topbar">
@@ -58,6 +64,12 @@
             <h2>Alcait sedang dalam tahap Beta</h2>
             <p>Alcait masih terus dikembangkan. Kamu sudah bisa mencoba fitur yang tersedia, tetapi beberapa bagian mungkin berubah, belum stabil, atau belum selesai.</p>
             <div class="home-beta-note"><span class="home-note-dot"></span> Masukan dan laporan bug sangat membantu pengembangan.</div>
+            <div class="pwa-install-panel" id="pwaInstallPanel">
+              <button type="button" class="btn btn-primary pwa-install-btn" id="installAppBtn">
+                <span aria-hidden="true">↓</span> Install Alcait
+              </button>
+              <small id="installAppHint" role="status" aria-live="polite">Pasang Alcait ke layar utama agar lebih praktis dibuka.</small>
+            </div>
           </article>
 
           <section class="home-upcoming">
@@ -325,6 +337,6 @@
   <footer><span>© 2026 Dzed. All rights reserved.</span><span>Alcait Community · Credit: Dzed</span></footer>
   <div class="toast" id="toast" role="status"></div>
 
-  <script src="app.js?v=0.28"></script>
+  <script src="app.js?v=0.29"></script>
 </body>
 </html>
