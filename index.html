@@ -5,9 +5,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://prcsvohwaqtqskueakhj.supabase.co wss://prcsvohwaqtqskueakhj.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#29132f">
-  <meta name="alcait-version" content="0.25">
+  <meta name="alcait-version" content="0.26">
   <title>Alcait | Community Hub</title>
-  <link rel="stylesheet" href="style.css?v=0.25">
+  <link rel="stylesheet" href="style.css?v=0.26">
 </head>
 <body class="home-reference">
   <header class="topbar">
@@ -63,9 +63,13 @@
           </section>
 
           <section class="home-upcoming">
-            <div class="home-upcoming-heading"><span class="home-heading-symbol">✦</span><h2>Pembaruan Terbaru</h2><span class="home-feature-status" style="margin-left:auto">14 Des 2026</span></div>
+            <div class="home-upcoming-heading"><span class="home-heading-symbol">✦</span><h2>Pembaruan Terbaru</h2><span class="home-feature-status" style="margin-left:auto">14 Des 2026 · v0.26</span></div>
             <div class="home-feature-list">
-              <div class="home-feature-item"><span class="home-feature-icon">⚔</span><div><b>Party Finder</b><p>Cari atau buat party lengkap dengan jam run dan statistik minimum. Job dan level dipilih ulang setiap bergabung. Party hilang otomatis setelah 24 jam tanpa aktivitas atau saat run selesai. Tersedia chat khusus party.</p></div><span class="home-feature-status">Baru</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">↩</span><div><b>Reply &amp; Tag di Global Chat</b><p>Balas pesan tertentu dengan kutipan, dan tag pemain memakai nama ingame (@nama). Nama panjang kini dipotong rapi.</p></div><span class="home-feature-status">Baru</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">＋</span><div><b>Kirim File di Global Chat</b><p>Tombol + untuk mengirim gambar (PNG, JPG, WEBP, GIF), PDF, TXT, atau ZIP maksimal 5 MB. File terhapus otomatis dari database setelah 24 jam.</p></div><span class="home-feature-status">Baru</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">🛠</span><div><b>Perbaikan Party</b><p>Party kini otomatis terhapus 24 jam setelah dibuat, tidak lagi diperpanjang oleh aktivitas chat.</p></div><span class="home-feature-status">Diperbaiki</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">✉</span><div><b>Login Email &amp; Notifikasi Kecil</b><p>Akun bisa dihubungkan ke email. Titik merah muncul di menu Global Chat dan Party saat ada pesan baru.</p></div><span class="home-feature-status">Baru</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">⚔</span><div><b>Party Finder</b><p>Cari atau buat party lengkap dengan jam run dan statistik minimum. Job dan level dipilih ulang setiap bergabung. Party hilang otomatis 24 jam setelah dibuat atau saat run selesai. Tersedia chat khusus party.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">📖</span><div><b>Guide Boss</b><p>Panduan Archelon, Buccanner, Baal, Vulkan, serta Titania &amp; Oberon: statistik minimum, komposisi party, mekanik, dan tugas tiap role.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">💎</span><div><b>Item &amp; Drop</b><p>Info drop boss, senjata upper spirit, cara kerja rune, dan raid boss lapangan, diterjemahkan dari wiki berbahasa Jepang.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">✎</span><div><b>Kontributor Guide</b><p>Developer dan editor guide dapat menambah serta memperbarui isi guide langsung dari aplikasi.</p></div><span class="home-feature-status">Baru</span></div>
@@ -177,8 +181,12 @@
             <div class="chat-panel">
               <div class="chat-top"><div><b id="chatRoomTitle">🌐 Global Chat</b><small id="chatRoomSubtitle" hidden></small></div><div id="chatRoomActions"></div></div>
               <div class="chat-messages" id="chatMessages"><div class="empty" style="margin:auto;border:0"><b>Memuat percakapan...</b></div></div>
+              <div class="chat-bar" id="chatReplyBar" hidden></div>
+              <div class="chat-bar" id="chatAttachChip" hidden></div>
               <form class="chat-compose" id="chatForm">
-                <input id="chatInput" maxlength="500" placeholder="Tulis pesan..." autocomplete="off" required>
+                <button class="attach-btn" id="chatAttachBtn" type="button" aria-label="Lampirkan file (PNG, JPG, PDF, dll, maks 5 MB, hilang setelah 24 jam)" title="Lampirkan file">+</button>
+                <input id="chatFile" type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,text/plain,.zip,.png,.jpg,.jpeg,.webp,.gif,.pdf,.txt">
+                <input id="chatInput" maxlength="500" placeholder="Tulis pesan..." autocomplete="off">
                 <button class="btn btn-primary" id="sendChatBtn" type="submit">Kirim</button>
               </form>
             </div>
@@ -314,6 +322,6 @@
   <footer><span>© 2026 Dzed. All rights reserved.</span><span>Alcait Community · Credit: Dzed</span></footer>
   <div class="toast" id="toast" role="status"></div>
 
-  <script src="app.js?v=0.25"></script>
+  <script src="app.js?v=0.26"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/* Alcait - app.js (v0.25) */
+/* Alcait - app.js (v0.26) */
 const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4Jqyd3j7AUAMDpXAxDrezw_i9cRFhEl";
     let supabaseClient = null;
@@ -717,10 +717,10 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       if(chatRealtimeChannel&&supabaseClient){supabaseClient.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null;}
     }
     const MSG_SELECT={
-      global_chat_messages:"id,body,created_at,sender_id,profiles!global_chat_messages_sender_id_fkey(ingame_name,class,level)",
+      global_chat_messages:"id,body,created_at,sender_id,reply_to,attachment_path,attachment_name,attachment_type,attachment_size,profiles!global_chat_messages_sender_id_fkey(ingame_name,class,level)",
       community_messages:"id,community_id,body,created_at,sender_id,profiles!community_messages_sender_id_fkey(ingame_name,class,level)"
     };
-    function mapMessage(row){return {id:row.id,text:row.body,created_at:row.created_at,sender_id:row.sender_id,community_id:row.community_id,profile:row.profiles||{}};}
+    function mapMessage(row){return {id:row.id,text:row.body,created_at:row.created_at,sender_id:row.sender_id,community_id:row.community_id,profile:row.profiles||{},reply_to:row.reply_to||null,att:row.attachment_path?{path:row.attachment_path,name:row.attachment_name||"file",type:row.attachment_type||"",size:row.attachment_size||0}:null};}
     function addMessage(list,msg){if(!list.some(x=>x.id===msg.id)){list.push(msg);list.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));}}
     async function fetchOneMessage(table,id){
       const {data,error}=await supabaseClient.from(table).select(MSG_SELECT[table]).eq("id",id).maybeSingle();
@@ -779,6 +779,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       const {data,error}=await supabaseClient.from(table).delete().eq("id",m.id).select("id");
       if(error){showToast("Gagal menghapus: "+error.message);return;}
       if(!data||!data.length){showToast("Pesan ini tidak bisa kamu hapus.");return;}
+      if(m.att&&m.sender_id===currentUser?.id){try{await supabaseClient.storage.from("chat-files").remove([m.att.path]);}catch(e){}}
       globalMessages=globalMessages.filter(x=>x.id!==m.id);
       Object.keys(communityMessages).forEach(k=>{communityMessages[k]=communityMessages[k].filter(x=>x.id!==m.id);});
       renderChat();showToast("Pesan dihapus.");
@@ -798,7 +799,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       try{
         const client=await ensureSupabaseClient();
         const [globalResult,communityResult,membershipResult]=await Promise.all([
-          client.from("global_chat_messages").select("id,body,created_at,sender_id,profiles!global_chat_messages_sender_id_fkey(ingame_name,class,level)").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true}).limit(250),
+          client.from("global_chat_messages").select(MSG_SELECT.global_chat_messages).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true}).limit(250),
           client.from("communities").select("id,name,description,created_by,created_at").order("created_at",{ascending:false}),
           client.from("community_members").select("community_id,user_id")
         ]);
@@ -893,6 +894,90 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       ids.forEach(id=>chatAvatarPending.delete(id));
       paintChatAvatars();
     }
+    /* ---- Reply, tag, lampiran (global chat) ---- */
+    let replyTarget=null,pendingFile=null;
+    const ATT_TYPES={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",gif:"image/gif",pdf:"application/pdf",txt:"text/plain",zip:"application/zip"};
+    const ATT_MAX=5*1024*1024;
+    const attCache=new Map();
+    function attKind(file){
+      const ext=(file.name.split(".").pop()||"").toLowerCase();
+      const type=ATT_TYPES[ext];
+      return type||"";
+    }
+    function fmtSize(n){return n<1024?n+" B":n<1048576?(n/1024).toFixed(0)+" KB":(n/1048576).toFixed(1)+" MB";}
+    function startReply(m){replyTarget=m;updateComposeBars();chatInput.focus();}
+    function tagUser(name){
+      const cur=chatInput.value;chatInput.value=(cur&&!/\s$/.test(cur)?cur+" ":cur)+"@"+name+" ";chatInput.focus();
+    }
+    function clearAttachment(){pendingFile=null;const f=document.getElementById("chatFile");if(f)f.value="";}
+    function updateComposeBars(){
+      const rb=document.getElementById("chatReplyBar"),ab=document.getElementById("chatAttachChip");
+      rb.hidden=!replyTarget;rb.textContent="";
+      if(replyTarget){
+        const t=replyTarget.text?replyTarget.text.slice(0,60):(replyTarget.att?"📎 "+replyTarget.att.name:"");
+        const lab=mk("span","",""),b=mk("b","","Membalas "+(replyTarget.profile?.ingame_name||"Pemain"));lab.append(b,document.createTextNode(" · "+t));
+        rb.append(lab,mkBtn("✕","chat-bar-x",()=>{replyTarget=null;updateComposeBars();}));
+        rb.querySelector(".chat-bar-x").setAttribute("aria-label","Batal membalas");
+      }
+      ab.hidden=!pendingFile;ab.textContent="";
+      if(pendingFile){
+        ab.append(mk("span","","📎 "+pendingFile.name+" · "+fmtSize(pendingFile.size)+" · hilang otomatis setelah 24 jam"),mkBtn("✕","chat-bar-x",()=>{clearAttachment();updateComposeBars();}));
+        ab.querySelector(".chat-bar-x").setAttribute("aria-label","Batalkan lampiran");
+      }
+    }
+    function fillMessageText(el,text){
+      const names=[...new Set(globalMessages.map(x=>x.profile?.ingame_name).filter(Boolean))].sort((a,b)=>b.length-a.length);
+      if(!names.length||text.indexOf("@")<0){el.textContent=text;return;}
+      const re=new RegExp("@("+names.map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","gi");
+      let last=0,mt;
+      while((mt=re.exec(text))){
+        if(mt.index>last)el.appendChild(document.createTextNode(text.slice(last,mt.index)));
+        const own=mt[1].toLowerCase()===(profile.ign||"").toLowerCase();
+        el.appendChild(mk("span","msg-mention"+(own?" me":""),mt[0]));
+        last=mt.index+mt[0].length;
+      }
+      if(last<text.length)el.appendChild(document.createTextNode(text.slice(last)));
+    }
+    async function fetchAttachment(path){
+      if(attCache.has(path))return attCache.get(path);
+      const p=(async()=>{
+        const {data,error}=await supabaseClient.storage.from("chat-files").download(path);
+        if(error||!data)return null;return data;
+      })();
+      attCache.set(path,p);
+      const r=await p;if(!r)attCache.set(path,Promise.resolve(null));return r;
+    }
+    function renderAttachment(att){
+      const box=mk("div","msg-att");
+      const isImg=/^image\//.test(att.type);
+      const gone=()=>{box.textContent="";box.className="msg-att gone";box.appendChild(mk("span","","📎 "+att.name+" · file sudah kedaluwarsa"));};
+      if(isImg){
+        box.classList.add("img");box.appendChild(mk("span","msg-att-load","Memuat gambar..."));
+        fetchAttachment(att.path).then(blob=>{
+          if(!blob){gone();return;}
+          const img=document.createElement("img");img.alt=att.name;img.loading="lazy";
+          img.src=URL.createObjectURL(new Blob([blob],{type:att.type}));
+          img.addEventListener("click",()=>{const a=document.createElement("a");a.href=img.src;a.target="_blank";a.rel="noopener";a.click();});
+          box.textContent="";box.appendChild(img);
+        });
+      }else{
+        const b=mkBtn("📎 "+att.name+" · "+fmtSize(att.size),"msg-att-file",async()=>{
+          const blob=await fetchAttachment(att.path);if(!blob){gone();return;}
+          const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([blob],{type:att.type}));a.download=att.name;document.body.appendChild(a);a.click();a.remove();
+        });
+        box.appendChild(b);
+      }
+      return box;
+    }
+    document.getElementById("chatAttachBtn").addEventListener("click",()=>document.getElementById("chatFile").click());
+    document.getElementById("chatFile").addEventListener("change",e=>{
+      const f=e.target.files?.[0];if(!f)return;
+      const type=attKind(f);
+      if(!type){showToast("Format tidak didukung. Boleh: PNG, JPG, WEBP, GIF, PDF, TXT, ZIP.");e.target.value="";return;}
+      if(f.size>ATT_MAX){showToast("Ukuran file maksimal 5 MB.");e.target.value="";return;}
+      if(f.size<1){showToast("File kosong.");e.target.value="";return;}
+      pendingFile=f;updateComposeBars();chatInput.focus();
+    });
     function renderChat(){
       document.querySelectorAll("[data-room]").forEach(b=>b.classList.toggle("active",b.dataset.room===activeRoom));
       document.getElementById("communityRoomArea").hidden=activeRoom!=="community";
@@ -906,16 +991,32 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       messages.forEach(m=>{
         const author=m.profile?.ingame_name||"Pemain";
         const mine=m.sender_id===currentUser?.id;
-        const row=document.createElement("div");row.className="msg-row"+(mine?" mine":"");
+        const isGlobal=activeRoom==="global";
+        const row=document.createElement("div");row.className="msg-row"+(mine?" mine":"");row.dataset.mid=m.id;
         const av=document.createElement("div");av.className="avatar msg-av";av.dataset.sender=m.sender_id||"";av.dataset.name=author;av.textContent=chatInitial(author);
         const item=document.createElement("div");item.className="message"+(mine?" mine":"");
         const meta=document.createElement("div");meta.className="message-meta";
-        const job=m.profile?.class||"Job belum diatur";const level=m.profile?.level?"Lv. "+m.profile.level:"Level belum diatur";
-        meta.textContent=author+" · "+job+" · "+level+" · "+chatTime(m.created_at);
-        const body=document.createElement("div");body.className="message-text";body.textContent=m.text;
-        item.append(meta,body);
+        const job=m.profile?.class||"Job ?";const level=m.profile?.level?"Lv. "+m.profile.level:"Lv. ?";
+        const nameEl=mk("span","msg-name",author);nameEl.title=author;
+        meta.append(nameEl,mk("span","msg-sub",job+" · "+level+" · "+chatTime(m.created_at)));
+        item.appendChild(meta);
+        if(isGlobal&&m.reply_to){
+          const orig=globalMessages.find(x=>x.id===m.reply_to);
+          const q=mk("button","msg-quote");q.type="button";
+          if(orig){
+            q.append(mk("b","",orig.profile?.ingame_name||"Pemain"),mk("span","",orig.text?orig.text.slice(0,80):(orig.att?"📎 "+orig.att.name:"")));
+            q.addEventListener("click",()=>{const t=chatMessagesEl.querySelector('[data-mid="'+orig.id+'"]');if(t){t.scrollIntoView({block:"center",behavior:"smooth"});t.classList.add("msg-flash");setTimeout(()=>t.classList.remove("msg-flash"),1200);}});
+          }else{q.classList.add("gone");q.append(mk("span","","Pesan asli sudah dihapus"));}
+          item.appendChild(q);
+        }
+        if(m.text){const body=document.createElement("div");body.className="message-text";fillMessageText(body,m.text);item.appendChild(body);}
+        if(m.att)item.appendChild(renderAttachment(m.att));
         const acts=document.createElement("div");acts.className="message-actions";
         const isOwnerOfRoom=activeRoom==="community"&&community&&community.created_by===currentUser?.id;
+        if(isGlobal){
+          acts.appendChild(mkBtn("Reply","msg-act",()=>startReply(m)));
+          if(!mine)acts.appendChild(mkBtn("Tag","msg-act",()=>tagUser(author)));
+        }
         if(!mine){const rep=document.createElement("button");rep.type="button";rep.className="msg-act";rep.textContent="Lapor";rep.addEventListener("click",()=>reportMessage(m));acts.appendChild(rep);}
         if(mine||isStaff()||isOwnerOfRoom){const del=document.createElement("button");del.type="button";del.className="msg-act danger";del.textContent="Hapus";del.addEventListener("click",()=>deleteMessage(m));acts.appendChild(del);}
         if(acts.childNodes.length)item.appendChild(acts);
@@ -926,6 +1027,9 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       renderCommunities();
       const canSend=activeRoom==="global"||(community&&communityMemberships.has(activeCommunityId));
       chatInput.disabled=!canSend;document.getElementById("sendChatBtn").disabled=!canSend;
+      document.getElementById("chatAttachBtn").disabled=!(canSend&&activeRoom==="global");
+      if(activeRoom!=="global"){replyTarget=null;clearAttachment();}
+      updateComposeBars();
       chatInput.placeholder=canSend?"Tulis pesan...":"Gabung komunitas untuk mengirim pesan";
     }
     document.querySelectorAll("[data-room]").forEach(b=>b.addEventListener("click",async()=>{
@@ -956,21 +1060,38 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       }catch(error){showToast("Gagal membuat komunitas: "+error.message);}
     });
     chatForm.addEventListener("submit",async e=>{
-      e.preventDefault();const value=chatInput.value.trim();if(!value)return;
+      e.preventDefault();const value=chatInput.value.trim();
+      const isGlobal=activeRoom==="global";
+      const file=isGlobal?pendingFile:null;
+      if(!value&&!file)return;
       const now=Date.now(),remaining=5000-(now-lastMessageAt);
       if(remaining>0){showToast("Tunggu "+Math.ceil(remaining/1000)+" detik sebelum mengirim lagi.");return;}
       const button=document.getElementById("sendChatBtn");button.disabled=true;
+      let uploadedPath=null;
       try{
-        const table=activeRoom==="global"?"global_chat_messages":"community_messages";
-        const payload=activeRoom==="global"?{sender_id:currentUser.id,body:value}:{community_id:activeCommunityId,sender_id:currentUser.id,body:value};
+        const table=isGlobal?"global_chat_messages":"community_messages";
+        const payload=isGlobal?{sender_id:currentUser.id,body:value}:{community_id:activeCommunityId,sender_id:currentUser.id,body:value};
+        if(isGlobal&&replyTarget)payload.reply_to=replyTarget.id;
+        if(file){
+          const type=attKind(file),ext=(file.name.split(".").pop()||"").toLowerCase();
+          const rnd=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2));
+          uploadedPath=currentUser.id+"/"+rnd+"."+ext;
+          const up=await supabaseClient.storage.from("chat-files").upload(uploadedPath,file,{contentType:type,upsert:false});
+          if(up.error){uploadedPath=null;throw up.error;}
+          payload.attachment_path=uploadedPath;payload.attachment_name=file.name.slice(0,120);payload.attachment_type=type;payload.attachment_size=file.size;
+        }
         const {data:inserted,error}=await supabaseClient.from(table).insert(payload).select(MSG_SELECT[table]).single();
         if(error)throw error;
-        lastMessageAt=Date.now();chatInput.value="";
+        uploadedPath=null;
+        lastMessageAt=Date.now();chatInput.value="";replyTarget=null;clearAttachment();
         const msg=mapMessage(inserted);
-        if(activeRoom==="global")addMessage(globalMessages,msg);
+        if(isGlobal)addMessage(globalMessages,msg);
         else{communityMessages[activeCommunityId]=communityMessages[activeCommunityId]||[];addMessage(communityMessages[activeCommunityId],msg);}
         renderChat();
-      }catch(error){showToast("Pesan gagal dikirim: "+error.message);}
+      }catch(error){
+        if(uploadedPath){try{await supabaseClient.storage.from("chat-files").remove([uploadedPath]);}catch(x){}}
+        showToast("Pesan gagal dikirim: "+error.message);
+      }
       finally{button.disabled=false;}
     });
     document.getElementById("avatarFile").addEventListener("change",e=>{

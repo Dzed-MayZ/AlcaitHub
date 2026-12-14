@@ -624,3 +624,27 @@ button{ -webkit-tap-highlight-color:transparent }
 .account-migration-status{font-size:11px;font-weight:700;color:var(--muted);padding:5px 9px;border-radius:999px;background:var(--surface-2)}
 .account-current-email{font-size:13px;font-weight:600;margin:10px 0;color:var(--text);overflow-wrap:anywhere}
 .register-email-field[hidden]{display:none}
+
+/* ---- v0.26: nama pendek, reply, tag, lampiran ---- */
+.message-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0}
+.message-meta .msg-name{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text,inherit);font-weight:800}
+.message-meta .msg-sub{font-weight:600;font-size:10.5px;opacity:.8;white-space:nowrap}
+.msg-quote{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;border:0;border-left:3px solid var(--accent);background:rgba(120,90,200,.09);border-radius:6px;padding:5px 8px;margin:0 0 6px;font:inherit;font-size:11.5px;color:var(--muted);cursor:pointer;min-width:0}
+.msg-quote b{color:var(--accent);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg-quote span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg-quote.gone{font-style:italic;cursor:default}
+.msg-flash{animation:msgflash 1.2s ease}
+@keyframes msgflash{0%,60%{background:rgba(255,200,60,.25)}100%{background:transparent}}
+.msg-mention{background:rgba(120,90,200,.14);color:var(--accent);font-weight:800;border-radius:5px;padding:0 3px}
+.msg-mention.me{background:rgba(255,190,40,.35);color:inherit}
+.msg-att{margin-top:6px}
+.msg-att img{display:block;max-width:100%;max-height:260px;border-radius:9px;cursor:zoom-in;border:1px solid var(--line)}
+.msg-att-load,.msg-att.gone{font-size:11.5px;color:var(--muted);font-style:italic}
+.msg-att-file{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 10px;font:inherit;font-size:12px;font-weight:700;color:var(--accent);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;border-top:1px solid var(--line);background:#f5f2fb;font-size:12px;color:var(--muted);flex:0 0 auto;min-width:0}
+.chat-bar[hidden]{display:none}
+.chat-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.chat-bar b{color:var(--accent)}
+.chat-bar-x{border:0;background:transparent;font-size:14px;cursor:pointer;color:var(--muted);padding:2px 6px;flex:none}
+.attach-btn{flex:none;width:42px;border:1px solid var(--line);background:#fff;border-radius:11px;font-size:22px;line-height:1;color:var(--accent);cursor:pointer}
+.attach-btn:disabled{opacity:.4;cursor:not-allowed}
