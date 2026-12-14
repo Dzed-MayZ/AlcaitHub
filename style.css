@@ -598,3 +598,29 @@ button{ -webkit-tap-highlight-color:transparent }
 .msg-row .message{max-width:none;align-self:auto;min-width:0;flex:0 1 auto}
 .msg-av{flex:none;width:30px;height:30px;font-size:12px;overflow:hidden;opacity:.95}
 .msg-av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+
+
+/* Badge status akun khusus Developer dan Guide Editor */
+.account-role-badge{display:inline-flex;align-items:center;white-space:nowrap;border-radius:999px;padding:4px 7px;font-size:9px;line-height:1;font-weight:850;letter-spacing:.45px;background:#eee8ff;color:#6335ad;border:1px solid #dfd2ff}
+.account-role-badge.developer{background:#211a35;color:#e5d5ff;border-color:#51406e}
+.account-role-badge.guide-editor{background:#f4ead4;color:#795522;border-color:#e6d3a9}
+.account-role-badge[hidden]{display:none!important}
+@media(max-width:520px){.profile-btn{gap:6px;padding-right:8px}.account-role-badge{font-size:8px;padding:4px 6px}}
+
+
+/* Unread chat indicators on the bottom navigation. */
+.bottom-item{position:relative}
+.nav-unread-dot{position:absolute;top:5px;right:calc(50% - 22px);width:8px;height:8px;border-radius:50%;background:#e04455;border:2px solid #2b1532;box-shadow:0 0 0 2px #f4dca7;pointer-events:none}
+.nav-unread-dot[hidden]{display:none!important}
+
+
+/* Account migration and saved email picker */
+.auth-field-help{display:block;margin-top:6px;color:var(--muted);font-size:12px;line-height:1.45}
+.account-suggestions{display:grid;gap:4px;margin-top:6px;padding:6px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.account-suggestions[hidden]{display:none}
+.account-suggestion{width:100%;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;font:inherit;cursor:pointer}
+.account-suggestion:hover,.account-suggestion:focus-visible{background:var(--surface-2);outline:none}
+.account-migration-card{margin-top:16px}
+.account-migration-status{font-size:11px;font-weight:700;color:var(--muted);padding:5px 9px;border-radius:999px;background:var(--surface-2)}
+.account-current-email{font-size:13px;font-weight:600;margin:10px 0;color:var(--text);overflow-wrap:anywhere}
+.register-email-field[hidden]{display:none}

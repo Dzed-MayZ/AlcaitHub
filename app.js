@@ -1,4 +1,4 @@
-/* Alcait - app.js (v0.24) */
+/* Alcait - app.js (v0.25) */
 const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4Jqyd3j7AUAMDpXAxDrezw_i9cRFhEl";
     let supabaseClient = null;
@@ -53,6 +53,72 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     let activeCommunityId = null;
     let lastMessageAt = 0;
     let pendingAvatar = "";
+    let currentPage = "home";
+    let unreadNotificationChannel = null;
+    let unreadNotificationUserId = null;
+    let unreadPartyIds = new Set();
+    let globalChatUnread = false;
+    let partyChatUnread = false;
+
+    function unreadStorageKey(type){return "alcait_"+type+"_read_"+(currentUser?.id||"guest");}
+    function getReadTimestamp(type){
+      const key=unreadStorageKey(type),saved=localStorage.getItem(key);
+      if(saved)return saved;
+      const now=new Date().toISOString();localStorage.setItem(key,now);return now;
+    }
+    function setUnreadDot(type,value){
+      if(type==="global")globalChatUnread=!!value;else partyChatUnread=!!value;
+      const el=document.getElementById(type==="global"?"globalChatUnreadDot":"partyUnreadDot");
+      if(el)el.hidden=!value;
+    }
+    function markChatRead(type){
+      if(!currentUser)return;
+      localStorage.setItem(unreadStorageKey(type),new Date().toISOString());
+      setUnreadDot(type,false);
+    }
+    function partyChatIsOpen(){return currentPage==="party"&&partyTab==="mine"&&!!myParty();}
+    async function refreshPartyUnread(){
+      if(!supabaseClient||!currentUser)return;
+      const {data,error}=await supabaseClient.from("party_members").select("party_id").eq("player_id",currentUser.id);
+      if(error)throw error;
+      unreadPartyIds=new Set((data||[]).map(row=>row.party_id));
+      if(!unreadPartyIds.size){setUnreadDot("party",false);return;}
+      const {count,error:countError}=await supabaseClient.from("party_messages").select("id",{count:"exact",head:true})
+        .in("party_id",[...unreadPartyIds]).gt("created_at",getReadTimestamp("party")).neq("sender_id",currentUser.id);
+      if(countError)throw countError;
+      setUnreadDot("party",(count||0)>0);
+    }
+    async function startUnreadNotifications(){
+      if(!currentUser)return;
+      const client=await ensureSupabaseClient();
+      if(unreadNotificationChannel&&unreadNotificationUserId===currentUser.id)return;
+      if(unreadNotificationChannel){client.removeChannel(unreadNotificationChannel);unreadNotificationChannel=null;}
+      unreadNotificationUserId=currentUser.id;
+      getReadTimestamp("global");getReadTimestamp("party");
+      unreadNotificationChannel=client.channel("alcait-unread-"+currentUser.id)
+        .on("postgres_changes",{event:"INSERT",schema:"public",table:"global_chat_messages"},payload=>{
+          if(payload.new?.sender_id===currentUser?.id)return;
+          if(currentPage==="global-chat"&&activeRoom==="global")markChatRead("global");else setUnreadDot("global",true);
+        })
+        .on("postgres_changes",{event:"INSERT",schema:"public",table:"party_messages"},payload=>{
+          if(payload.new?.sender_id===currentUser?.id||!unreadPartyIds.has(payload.new?.party_id))return;
+          if(partyChatIsOpen())markChatRead("party");else setUnreadDot("party",true);
+        })
+        .on("postgres_changes",{event:"*",schema:"public",table:"party_members",filter:"player_id=eq."+currentUser.id},()=>refreshPartyUnread().catch(()=>{}))
+        .subscribe();
+      try{
+        const {count,error}=await client.from("global_chat_messages").select("id",{count:"exact",head:true})
+          .gt("expires_at",new Date().toISOString()).gt("created_at",getReadTimestamp("global")).neq("sender_id",currentUser.id);
+        if(error)throw error;
+        setUnreadDot("global",(count||0)>0);
+        await refreshPartyUnread();
+      }catch(error){console.warn("Unread chat status unavailable:",error.message||error);}
+    }
+    function stopUnreadNotifications(){
+      if(unreadNotificationChannel&&supabaseClient)supabaseClient.removeChannel(unreadNotificationChannel);
+      unreadNotificationChannel=null;unreadNotificationUserId=null;unreadPartyIds.clear();
+      setUnreadDot("global",false);setUnreadDot("party",false);
+    }
 
     function showToast(message){
       toast.textContent = message;
@@ -75,6 +141,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         page=authState.loggedIn?"home":"login";
         showToast("Developer access required.");
       }
+      currentPage=page;
       document.body.classList.toggle("home-reference",page==="home");
       document.body.classList.toggle("chat-page-active",page==="global-chat");
       document.querySelectorAll(".page").forEach(el=>el.classList.toggle("active",el.id==="page-"+page));
@@ -82,7 +149,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       closeDrawer();
       window.scrollTo({top:0,behavior:"instant"});
       if(page==="developer") refreshDeveloperDashboard();
-      if(page==="global-chat") loadChatData();
+      if(page==="global-chat"){if(activeRoom==="global")markChatRead("global");loadChatData();}
       else stopChatRealtime();
       if(page==="party")loadParty();else stopPartyRealtime();
       if(page==="guide")loadGuide();
@@ -104,6 +171,34 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       if(!response.ok) throw new Error(result.error || "Permintaan akun gagal.");
       return result;
     }
+    const SAVED_EMAILS_KEY="alcait_saved_login_emails_v1";
+    function getSavedLoginEmails(){
+      try{return [...new Set((JSON.parse(localStorage.getItem(SAVED_EMAILS_KEY)||"[]")||[]).filter(v=>typeof v==="string"&&v.includes("@")).map(v=>v.toLowerCase()))].slice(0,6);}catch(_){return [];}
+    }
+    function rememberLoginEmail(email){
+      if(typeof email!=="string"||!email.includes("@")||email.endsWith(".accounts.alcait.invalid"))return;
+      const list=[email.toLowerCase(),...getSavedLoginEmails().filter(v=>v!==email.toLowerCase())].slice(0,6);
+      localStorage.setItem(SAVED_EMAILS_KEY,JSON.stringify(list));
+      renderLoginEmailSuggestions();
+    }
+    function renderLoginEmailSuggestions(){
+      const wrap=document.getElementById("accountSuggestions");
+      if(!wrap)return;
+      const emails=getSavedLoginEmails();
+      wrap.replaceChildren();
+      if(!emails.length){wrap.hidden=true;return;}
+      emails.forEach(email=>{
+        const button=document.createElement("button");button.type="button";button.className="account-suggestion";button.textContent=email;
+        button.addEventListener("click",()=>{document.getElementById("loginIdentifier").value=email;wrap.hidden=true;document.getElementById("loginPassword").focus();});
+        wrap.appendChild(button);
+      });
+      wrap.hidden=false;
+    }
+    const loginIdentifierInput=document.getElementById("loginIdentifier");
+    loginIdentifierInput.addEventListener("focus",()=>{if(authMode==="login"&&!loginIdentifierInput.value.includes("@"))renderLoginEmailSuggestions();});
+    loginIdentifierInput.addEventListener("input",()=>{const wrap=document.getElementById("accountSuggestions");if(wrap&&!wrap.hidden){const q=loginIdentifierInput.value.toLowerCase();wrap.querySelectorAll("button").forEach(btn=>btn.hidden=!btn.textContent.toLowerCase().includes(q));}});
+    document.addEventListener("click",e=>{if(!e.target.closest("#loginIdentifier")&&!e.target.closest("#accountSuggestions")){const wrap=document.getElementById("accountSuggestions");if(wrap)wrap.hidden=true;}});
+
     document.getElementById("loginForm").addEventListener("submit", async e=>{
       e.preventDefault();
       const identifier=document.getElementById("loginIdentifier").value.trim();
@@ -114,22 +209,29 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       try{
         const client = await ensureSupabaseClient();
         if(authMode==="register"){
+          const email=document.getElementById("registerEmail").value.trim().toLowerCase();
           if(!/^[A-Za-z0-9_]{3,20}$/.test(username)) throw new Error("Nickname harus 3-20 karakter, hanya huruf, angka, dan underscore.");
+          if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Masukkan alamat email yang valid.");
           if(password.length<8) throw new Error("Password minimal 8 karakter.");
-          const result = await callUsernameService({action:"register",username,password});
-          if(result.access_token && result.refresh_token){
-            const {data,error}=await client.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token});
-            if(error) throw error;
+          const availability=await callUsernameService({action:"check-username",username});
+          if(!availability.available) throw new Error("Nickname sudah dipakai atau tidak boleh digunakan.");
+          const {data,error}=await client.auth.signUp({email,password,options:{data:{username},emailRedirectTo:window.location.origin+window.location.pathname}});
+          if(error) throw error;
+          if(data.session){
+            rememberLoginEmail(email);
             await applySession(data.session);
-            showToast("Akun berhasil dibuat. Selamat datang di Alcait.");
+            showToast("Akun berhasil dibuat dan email sudah terverifikasi.");
           }else{
             setAuthMode("login");
-            showToast("Akun berhasil dibuat. Silakan login menggunakan nickname.");
+            document.getElementById("loginIdentifier").value=email;
+            rememberLoginEmail(email);
+            showToast("Akun dibuat. Buka email untuk verifikasi, lalu login menggunakan email.");
           }
         }else{
           if(identifier.includes("@")){
             const {data,error}=await client.auth.signInWithPassword({email:identifier,password});
             if(error) throw error;
+            rememberLoginEmail(identifier);
             await applySession(data.session);
           }else{
             const tokens=await callUsernameService({action:"login",username:identifier,password});
@@ -147,7 +249,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     document.getElementById("accountLogoutBtn").addEventListener("click",async()=>{
       const {error}=await supabaseClient.auth.signOut();
       if(error){showToast(error.message);return;}
-      stopChatRealtime();resetPartyState();document.body.classList.remove("chat-page-active");
+      stopChatRealtime();stopUnreadNotifications();resetPartyState();document.body.classList.remove("chat-page-active");
       currentUser=null;authState={loggedIn:false,role:"guest"};profile={username:"",ign:"",job:"",level:"",server:"",hours:"",avatar:""};chatAvatars.clear();
       renderProfile();profileMenu.classList.remove("open");navigate("home");showToast("Berhasil keluar.");
     });
@@ -166,11 +268,15 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       document.getElementById("loginIdentifier").required=true;
       document.getElementById("identifierLabel").textContent=registering?"Nickname":"Nickname / Email";
       document.getElementById("loginIdentifier").setAttribute("maxlength",registering?"20":"254");
+      document.getElementById("loginIdentifier").setAttribute("autocomplete",registering?"username":"username");
+      document.getElementById("registerEmailField").hidden=!registering;
+      document.getElementById("registerEmail").required=registering;
       document.getElementById("loginPassword").setAttribute("autocomplete",registering?"new-password":"current-password");
       document.getElementById("authHelp").innerHTML=registering
-        ?"Nickname unik dan password minimal 8 karakter. Pemulihan akun belum tersedia."
-        :"Masuk menggunakan nickname atau email dan password.";
+        ?"Buat nickname, masukkan email aktif, lalu verifikasi email untuk mengaktifkan login email."
+        :"Masuk menggunakan nickname lama atau email yang sudah terhubung.";
       document.getElementById("loginIdentifier").placeholder=registering?"Buat nickname (3–20 karakter)":"Masukkan nickname atau email";
+      document.getElementById("accountSuggestions").hidden=true;
     }
     window.alcaitBackToLogin = function(){ setAuthMode("login"); };
     window.alcaitHandleAuthBack = function(){
@@ -183,6 +289,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       const role=currentUser.app_metadata?.role||"member";
       authState={loggedIn:true,role};
       await loadProfileFromSupabase();
+      startUnreadNotifications().catch(()=>{});
       renderProfile();
       navigate("home");
     }
@@ -224,7 +331,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         }
         client.auth.onAuthStateChange((event,session)=>{
           if(event==="SIGNED_OUT"){
-            currentUser=null;authState={loggedIn:false,role:"guest"};profile={username:"",ign:"",job:"",level:"",server:"",hours:"",avatar:""};renderProfile();
+            stopUnreadNotifications();currentUser=null;authState={loggedIn:false,role:"guest"};profile={username:"",ign:"",job:"",level:"",server:"",hours:"",avatar:""};renderProfile();
           }else if(session&&["SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED"].includes(event)){
             Promise.resolve().then(()=>applySession(session)).catch(error=>showToast("Gagal memuat akun: "+error.message));
           }
@@ -243,6 +350,41 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       if(error&&(error.code==="23514"||error.code==="42501"))return error.message;
       return error&&error.message?error.message:"Terjadi kesalahan.";
     }
+    function renderAccountEmailMigration(){
+      const card=document.getElementById("accountMigrationCard");
+      if(!card)return;
+      const email=currentUser?.email||"";
+      const legacy=email.endsWith("@accounts.alcait.invalid");
+      const pending=currentUser?.new_email||"";
+      const verified=!!currentUser?.email_confirmed_at&&!legacy;
+      document.getElementById("accountCurrentEmail").textContent=legacy?"Email login: belum dihubungkan":`Email akun: ${email||"Belum tersedia"}`;
+      document.getElementById("accountMigrationStatus").textContent=pending?"Menunggu verifikasi":verified?"Email terhubung":"Perlu migrasi";
+      document.getElementById("accountMigrationDescription").textContent=legacy
+        ?"Akun ini masih memakai login nickname. Tambahkan email aktif dan verifikasi untuk mengaktifkan login email. Nickname lama tetap bisa dipakai sementara."
+        :pending?`Tautan verifikasi sedang menunggu konfirmasi di ${pending}.`:"Email sudah terhubung. Login dengan email atau nickname lama tetap bisa digunakan selama masa transisi.";
+      document.getElementById("accountEmailForm").hidden=!legacy&&!pending;
+      document.getElementById("accountEmailSubmit").textContent=pending?"Kirim ulang / ganti email":"Kirim verifikasi email";
+      if(!legacy&&email)rememberLoginEmail(email);
+    }
+    document.getElementById("accountEmailForm").addEventListener("submit",async e=>{
+      e.preventDefault();
+      if(!currentUser){showToast("Silakan login terlebih dahulu.");return;}
+      const email=document.getElementById("accountNewEmail").value.trim().toLowerCase();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showToast("Masukkan email yang valid.");return;}
+      const button=document.getElementById("accountEmailSubmit");button.disabled=true;
+      try{
+        const client=await ensureSupabaseClient();
+        const {data,error}=await client.auth.updateUser({email});
+        if(error)throw error;
+        currentUser=data.user||currentUser;
+        rememberLoginEmail(email);
+        renderAccountEmailMigration();
+        document.getElementById("accountMigrationNotice").textContent="Permintaan perubahan email berhasil dikirim. Buka email dan selesaikan verifikasi sebelum memakai email baru untuk login.";
+        showToast("Tautan verifikasi email sudah diminta.");
+      }catch(error){showToast(error.message||"Gagal menghubungkan email.");}
+      finally{button.disabled=false;}
+    });
+
     function renderProfile(){
       document.body.classList.toggle("guest-state",!authState.loggedIn);
       document.body.classList.toggle("developer-state",authState.loggedIn&&authState.role==="developer");
@@ -254,12 +396,20 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       document.getElementById("displayLevel").textContent=profile.level||"Belum diatur";
       const rankMeta=JOB_META[profile.job];document.getElementById("displayJobRank").textContent=rankMeta?rankMeta.label:"Belum dipilih";
       document.getElementById("topName").textContent=authState.loggedIn?(profile.username||profile.ign||"Profil Saya"):"Guest";
-      document.getElementById("authStateLabel").textContent=authState.loggedIn?("Login · "+authState.role):"Belum login · Guest";
+      const roleBadge=document.getElementById("topRoleBadge");
+      const privilegedRoles={developer:"DEVELOPER",guide_editor:"GUIDE EDITOR"};
+      const roleLabel=authState.loggedIn?privilegedRoles[authState.role]:null;
+      roleBadge.textContent=roleLabel||"";
+      roleBadge.hidden=!roleLabel;
+      roleBadge.classList.toggle("developer",authState.role==="developer");
+      roleBadge.classList.toggle("guide-editor",authState.role==="guide_editor");
+      document.getElementById("authStateLabel").textContent=authState.loggedIn?(roleLabel?"Login · "+roleLabel:"Sudah login"):"Belum login · Guest";
       document.getElementById("accountLoginBtn").hidden=authState.loggedIn;
       document.getElementById("accountLogoutBtn").hidden=!authState.loggedIn;
       document.getElementById("accountProfileBtn").hidden=!authState.loggedIn;
       const initial=(profile.username||profile.ign||"P").trim().charAt(0).toUpperCase();
       [document.getElementById("topAvatar"),document.getElementById("profileAvatar"),document.getElementById("editAvatarPreview")].forEach(el=>setAvatar(el,profile.avatar,"Foto profil",initial));
+      renderAccountEmailMigration();
     }
     const JOB_GROUPS={
       rank1:{label:"Rank 1",max:50,jobs:["Archer","Astrologer","Blade Dancer","Conjurer","Crafter","Duelist","Fighter","Knight","Lancer","Magic Swordsman","Monk","Pyromancer","Warrior"]},
@@ -780,6 +930,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     }
     document.querySelectorAll("[data-room]").forEach(b=>b.addEventListener("click",async()=>{
       activeRoom=b.dataset.room;
+      if(activeRoom==="global")markChatRead("global");
       if(activeRoom==="community"&&!activeCommunityId){const first=communities.find(c=>communityMemberships.has(c.id));activeCommunityId=first?.id||null;}
       if(activeRoom==="community"&&activeCommunityId&&communityMemberships.has(activeCommunityId)){
         try{await loadCommunityMessages(activeCommunityId);}catch(error){showToast("Gagal memuat chat komunitas: "+error.message);}
@@ -963,7 +1114,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     function renderParty(){
       renderPartyTabs();
       if(partyTab==="create"){if(!partyBody.querySelector(".party-form"))renderPartyCreate();return;}
-      if(partyTab==="mine")renderPartyMine();else renderPartyFind();
+      if(partyTab==="mine"){renderPartyMine();if(myParty())markChatRead("party");}else renderPartyFind();
     }
     function renderPartyTabs(){
       partyTabsEl.replaceChildren();
