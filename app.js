@@ -1,0 +1,1496 @@
+/* Alcait - app.js (v0.24) */
+const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4Jqyd3j7AUAMDpXAxDrezw_i9cRFhEl";
+    let supabaseClient = null;
+    let supabaseReadyPromise = null;
+
+    // Load Supabase JS on demand, with a CDN fallback. This prevents a blocked
+    // CDN from stopping the rest of the page's buttons and navigation.
+    function ensureSupabaseClient(){
+      if(supabaseClient) return Promise.resolve(supabaseClient);
+      if(supabaseReadyPromise) return supabaseReadyPromise;
+      supabaseReadyPromise = new Promise((resolve,reject)=>{
+        const sources = [
+          "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4",
+          "https://unpkg.com/@supabase/supabase-js@2.45.4"
+        ];
+        let index = 0;
+        const loadNext = () => {
+          if(window.supabase?.createClient){
+            try{
+              supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+              resolve(supabaseClient);
+            }catch(error){reject(error);}
+            return;
+          }
+          if(index >= sources.length){
+            supabaseReadyPromise = null;
+            reject(new Error("Library Supabase tidak dapat dimuat. Periksa koneksi internet atau buka file melalui browser."));
+            return;
+          }
+          const script = document.createElement("script");
+          script.src = sources[index++];
+          script.async = true;
+          script.onload = loadNext;
+          script.onerror = loadNext;
+          document.head.appendChild(script);
+        };
+        loadNext();
+      });
+      return supabaseReadyPromise;
+    }
+    let currentUser = null;
+    let authMode = "login";
+    const pages = ["home","login","profile","edit","about","global-chat","party","guide","developer","game"];
+    let authState = {loggedIn:false,role:"guest"};
+    const drawer = document.getElementById("drawer");
+    const backdrop = document.getElementById("backdrop");
+    const toast = document.getElementById("toast");
+    let toastTimer;
+    let profile = {username:"",ign:"",job:"",level:"",server:"",hours:"",avatar:""};
+    let communities = [];
+    let activeRoom = "global";
+    let activeCommunityId = null;
+    let lastMessageAt = 0;
+    let pendingAvatar = "";
+
+    function showToast(message){
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=>toast.classList.remove("show"),2400);
+    }
+    function closeDrawer(){
+      drawer.classList.remove("open");
+      backdrop.classList.remove("open");
+    }
+    function navigate(page){
+      if(!pages.includes(page)) return;
+      const guestAllowed=["home","login","game"];
+      if(!authState.loggedIn && !guestAllowed.includes(page)){
+        page="login";
+        showToast("Silakan login untuk mengakses fitur komunitas.");
+      }
+      if(page==="developer" && authState.role!=="developer"){
+        page=authState.loggedIn?"home":"login";
+        showToast("Developer access required.");
+      }
+      document.body.classList.toggle("home-reference",page==="home");
+      document.body.classList.toggle("chat-page-active",page==="global-chat");
+      document.querySelectorAll(".page").forEach(el=>el.classList.toggle("active",el.id==="page-"+page));
+      document.querySelectorAll("[data-page]").forEach(el=>el.classList.toggle("active",el.dataset.page===page));
+      closeDrawer();
+      window.scrollTo({top:0,behavior:"instant"});
+      if(page==="developer") refreshDeveloperDashboard();
+      if(page==="global-chat") loadChatData();
+      else stopChatRealtime();
+      if(page==="party")loadParty();else stopPartyRealtime();
+      if(page==="guide")loadGuide();
+    }
+    document.querySelectorAll("[data-page]").forEach(el=>el.addEventListener("click",()=>navigate(el.dataset.page)));
+    const profileMenu=document.getElementById("profileMenu");
+    document.getElementById("profileMenuBtn").addEventListener("click",()=>profileMenu.classList.toggle("open"));
+    document.addEventListener("click",e=>{if(!e.target.closest(".profile-wrap"))profileMenu.classList.remove("open");});
+    document.getElementById("accountLoginBtn").addEventListener("click",()=>{profileMenu.classList.remove("open");navigate("login");});
+    document.getElementById("accountProfileBtn").addEventListener("click",()=>{profileMenu.classList.remove("open");if(!authState.loggedIn){navigate("login");showToast("Login diperlukan untuk membuka profil.");}else navigate("profile");});
+    document.getElementById("accountDeveloperBtn").addEventListener("click",()=>{profileMenu.classList.remove("open");navigate("developer");});
+    async function callUsernameService(payload){
+      const response = await fetch(SUPABASE_URL + "/functions/v1/alcait-username-login", {
+        method:"POST",
+        headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY},
+        body:JSON.stringify(payload)
+      });
+      const result = await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(result.error || "Permintaan akun gagal.");
+      return result;
+    }
+    document.getElementById("loginForm").addEventListener("submit", async e=>{
+      e.preventDefault();
+      const identifier=document.getElementById("loginIdentifier").value.trim();
+      const username=identifier;
+      const password=document.getElementById("loginPassword").value;
+      const submit=e.currentTarget.querySelector('button[type="submit"]');
+      submit.disabled=true;
+      try{
+        const client = await ensureSupabaseClient();
+        if(authMode==="register"){
+          if(!/^[A-Za-z0-9_]{3,20}$/.test(username)) throw new Error("Nickname harus 3-20 karakter, hanya huruf, angka, dan underscore.");
+          if(password.length<8) throw new Error("Password minimal 8 karakter.");
+          const result = await callUsernameService({action:"register",username,password});
+          if(result.access_token && result.refresh_token){
+            const {data,error}=await client.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token});
+            if(error) throw error;
+            await applySession(data.session);
+            showToast("Akun berhasil dibuat. Selamat datang di Alcait.");
+          }else{
+            setAuthMode("login");
+            showToast("Akun berhasil dibuat. Silakan login menggunakan nickname.");
+          }
+        }else{
+          if(identifier.includes("@")){
+            const {data,error}=await client.auth.signInWithPassword({email:identifier,password});
+            if(error) throw error;
+            await applySession(data.session);
+          }else{
+            const tokens=await callUsernameService({action:"login",username:identifier,password});
+            const {data,error}=await client.auth.setSession({access_token:tokens.access_token,refresh_token:tokens.refresh_token});
+            if(error) throw error;
+            await applySession(data.session);
+          }
+          showToast("Berhasil login ke Alcait.");
+        }
+      }catch(error){showToast(error.message||"Autentikasi gagal. Coba lagi.");}
+      finally{submit.disabled=false;}
+    });
+    document.getElementById("registerInfoBtn").addEventListener("click",()=>setAuthMode("register"));
+    document.getElementById("registerBackBtn").addEventListener("click",function(event){event.preventDefault();window.alcaitHandleAuthBack();});
+    document.getElementById("accountLogoutBtn").addEventListener("click",async()=>{
+      const {error}=await supabaseClient.auth.signOut();
+      if(error){showToast(error.message);return;}
+      stopChatRealtime();resetPartyState();document.body.classList.remove("chat-page-active");
+      currentUser=null;authState={loggedIn:false,role:"guest"};profile={username:"",ign:"",job:"",level:"",server:"",hours:"",avatar:""};chatAvatars.clear();
+      renderProfile();profileMenu.classList.remove("open");navigate("home");showToast("Berhasil keluar.");
+    });
+    document.getElementById("menuBtn").addEventListener("click",()=>{drawer.classList.add("open");backdrop.classList.add("open")});
+    document.getElementById("closeMenu").addEventListener("click",closeDrawer);
+    backdrop.addEventListener("click",closeDrawer);
+
+    function setAuthMode(mode){
+      authMode=mode;
+      const registering=mode==="register";
+      document.getElementById("authFormTitle").textContent=registering?"Buat akun":"Login";
+      document.querySelector('#loginForm button[type="submit"]').textContent=registering?"Daftar":"Masuk";
+      document.getElementById("registerInfoBtn").hidden=registering;
+      document.getElementById("registerBackBtn").hidden=false;
+      document.getElementById("registerBackBtn").textContent=registering?"← Kembali ke Login":"← Kembali ke Home";
+      document.getElementById("loginIdentifier").required=true;
+      document.getElementById("identifierLabel").textContent=registering?"Nickname":"Nickname / Email";
+      document.getElementById("loginIdentifier").setAttribute("maxlength",registering?"20":"254");
+      document.getElementById("loginPassword").setAttribute("autocomplete",registering?"new-password":"current-password");
+      document.getElementById("authHelp").innerHTML=registering
+        ?"Nickname unik dan password minimal 8 karakter. Pemulihan akun belum tersedia."
+        :"Masuk menggunakan nickname atau email dan password.";
+      document.getElementById("loginIdentifier").placeholder=registering?"Buat nickname (3–20 karakter)":"Masukkan nickname atau email";
+    }
+    window.alcaitBackToLogin = function(){ setAuthMode("login"); };
+    window.alcaitHandleAuthBack = function(){
+      if(authMode==="register"){setAuthMode("login");return;}
+      navigate("home");
+    };
+    async function applySession(session){
+      if(!session?.user)return;
+      currentUser=session.user;
+      const role=currentUser.app_metadata?.role||"member";
+      authState={loggedIn:true,role};
+      await loadProfileFromSupabase();
+      renderProfile();
+      navigate("home");
+    }
+    async function loadProfileFromSupabase(){
+      if(!currentUser)return;
+      const client = await ensureSupabaseClient();
+      const {data,error}=await client.from("profiles").select("id,username,ingame_name,class,level,server,play_hours,avatar").eq("id",currentUser.id).maybeSingle();
+      if(error)throw error;
+      if(data){
+        profile={...profile,username:data.username||currentUser.user_metadata?.username||"",ign:data.ingame_name||"",job:data.class||"",level:data.level??"",server:data.server||"",hours:data.play_hours||"",avatar:data.avatar||profile.avatar||""};
+        if(!data.username && currentUser.user_metadata?.username){
+          const {error:updateError}=await client.from("profiles").update({username:currentUser.user_metadata.username}).eq("id",currentUser.id);
+          if(updateError) throw updateError;
+        }
+      }else{
+        const initialUsername=currentUser.user_metadata?.username||null;
+        const {error:insertError}=await client.from("profiles").insert({id:currentUser.id,username:initialUsername,ingame_name:"Player_"+currentUser.id.slice(0,8)});
+        if(insertError)throw insertError;
+        profile={...profile,username:initialUsername||"",ign:"",job:"",level:"",server:"",hours:""};
+      }
+    }
+    async function saveProfileToSupabase(){
+      if(!currentUser){showToast("Login diperlukan.");return;}
+      const client = await ensureSupabaseClient();
+      const payload={id:currentUser.id,ingame_name:profile.ign,class:profile.job||null,level:profile.level?Number(profile.level):null,avatar:(profile.avatar&&AVATAR_RE.test(profile.avatar))?profile.avatar:null,updated_at:new Date().toISOString()};
+      const {error}=await client.from("profiles").upsert(payload,{onConflict:"id"});
+      if(error){showToast("Gagal menyimpan profil: "+friendlyDbError(error));return;}
+      renderProfile();navigate("profile");showToast("Profil berhasil disimpan.");
+    }
+    async function restoreAuthSession(){
+      try{
+        const client = await ensureSupabaseClient();
+        const {data,error}=await client.auth.getSession();
+        if(error)throw error;
+        if(data.session){
+          const savedAvatar=localStorage.getItem("alcait_avatar_"+data.session.user.id)||"";
+          profile.avatar=savedAvatar;
+          await applySession(data.session);
+        }
+        client.auth.onAuthStateChange((event,session)=>{
+          if(event==="SIGNED_OUT"){
+            currentUser=null;authState={loggedIn:false,role:"guest"};profile={username:"",ign:"",job:"",level:"",server:"",hours:"",avatar:""};renderProfile();
+          }else if(session&&["SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED"].includes(event)){
+            Promise.resolve().then(()=>applySession(session)).catch(error=>showToast("Gagal memuat akun: "+error.message));
+          }
+        });
+      }catch(error){showToast("Supabase belum tersambung: "+error.message);}
+    }
+
+    const AVATAR_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+    function setAvatar(el,src,alt,fallback){
+      el.replaceChildren();
+      if(src&&AVATAR_RE.test(src)){const img=document.createElement("img");img.src=src;img.alt=alt;el.appendChild(img);}
+      else el.textContent=fallback;
+    }
+    function friendlyDbError(error){
+      if(error&&error.code==="23505")return "Nama in-game sudah dipakai pemain lain. Pilih nama lain.";
+      if(error&&(error.code==="23514"||error.code==="42501"))return error.message;
+      return error&&error.message?error.message:"Terjadi kesalahan.";
+    }
+    function renderProfile(){
+      document.body.classList.toggle("guest-state",!authState.loggedIn);
+      document.body.classList.toggle("developer-state",authState.loggedIn&&authState.role==="developer");
+      document.getElementById("accountDeveloperBtn").hidden=!(authState.loggedIn&&authState.role==="developer");
+      const name = profile.ign || profile.username || "Pemain Baru";
+      document.getElementById("displayName").textContent=name;
+      document.getElementById("displayIGN").textContent=profile.ign||"Belum diatur";
+      document.getElementById("displayClass").textContent=profile.job||"Belum diatur";
+      document.getElementById("displayLevel").textContent=profile.level||"Belum diatur";
+      const rankMeta=JOB_META[profile.job];document.getElementById("displayJobRank").textContent=rankMeta?rankMeta.label:"Belum dipilih";
+      document.getElementById("topName").textContent=authState.loggedIn?(profile.username||profile.ign||"Profil Saya"):"Guest";
+      document.getElementById("authStateLabel").textContent=authState.loggedIn?("Login · "+authState.role):"Belum login · Guest";
+      document.getElementById("accountLoginBtn").hidden=authState.loggedIn;
+      document.getElementById("accountLogoutBtn").hidden=!authState.loggedIn;
+      document.getElementById("accountProfileBtn").hidden=!authState.loggedIn;
+      const initial=(profile.username||profile.ign||"P").trim().charAt(0).toUpperCase();
+      [document.getElementById("topAvatar"),document.getElementById("profileAvatar"),document.getElementById("editAvatarPreview")].forEach(el=>setAvatar(el,profile.avatar,"Foto profil",initial));
+    }
+    const JOB_GROUPS={
+      rank1:{label:"Rank 1",max:50,jobs:["Archer","Astrologer","Blade Dancer","Conjurer","Crafter","Duelist","Fighter","Knight","Lancer","Magic Swordsman","Monk","Pyromancer","Warrior"]},
+      rank2:{label:"Rank 2",max:70,jobs:["Hunter","Planetary Mage","Assasin","Mage","Engineer","Hero","Highfighter","Paladin","Lancer Cavalry","Moonlight Fencer","Priest","Wizard","Berserker"]},
+      rank3:{label:"Rank 3",max:90,jobs:["Mergen","Zodiac","Death Bringer","Shaman","Initiator","Legend","Kaiser","Divine Knight","Nirvana","Chaos Xcalibur","Saint","Sorcerer","Destroyer"]},
+      extra:{label:"Extra Job",max:null,jobs:["Bard","Sword Master","Receptor"]}
+    };
+    const JOB_META={};
+    Object.entries(JOB_GROUPS).forEach(([key,group])=>group.jobs.forEach(job=>JOB_META[job]={key,label:key==="extra"?(job==="Bard"?"Rank 2 · Extra Job":"Rank 3 · Extra Job"):group.label,max:key==="extra"?(job==="Bard"?70:90):group.max}));
+    let activeJobTab="rank1";
+    let selectedJobValue="";
+    function renderJobChoices(){
+      const grid=document.getElementById("jobChoiceGrid");if(!grid)return;
+      grid.innerHTML="";
+      JOB_GROUPS[activeJobTab].jobs.forEach(job=>{
+        const button=document.createElement("button");
+        button.type="button";
+        button.className="job-choice"+(selectedJobValue===job?" selected":"");
+        button.textContent=job;
+        button.dataset.jobChoice=job;
+        button.setAttribute("aria-pressed",String(selectedJobValue===job));
+        button.onclick=function(event){event.preventDefault();event.stopPropagation();selectJob(job);};
+        grid.appendChild(button);
+      });
+      document.querySelectorAll("[data-job-tab]").forEach(tab=>{const active=tab.dataset.jobTab===activeJobTab;tab.classList.toggle("active",active);tab.setAttribute("aria-selected",String(active));});
+    }
+    function selectJob(job){
+      const meta=JOB_META[job];if(!meta)return;
+      selectedJobValue=job;
+      const classField=document.getElementById("class");
+      classField.value=job;
+      classField.dispatchEvent(new Event("change",{bubbles:true}));
+      const level=document.getElementById("level");level.disabled=false;level.max=String(meta.max);level.placeholder="1–"+meta.max;level.value=level.value?String(Math.min(Number(level.value),meta.max)):"";
+      document.getElementById("levelLimitLabel").textContent="Maks. "+meta.max;
+      document.getElementById("jobSelectionNote").textContent=job+" · "+meta.label+" · Level maksimal "+meta.max;
+      renderJobChoices();
+    }
+    // Each rank tab receives its own click handler; generated job buttons are
+    // bound directly in renderJobChoices() for reliable touch interaction.
+    document.querySelectorAll("[data-job-tab]").forEach(tab=>{
+      tab.addEventListener("click",function(event){
+        event.preventDefault();
+        activeJobTab=tab.dataset.jobTab;
+        renderJobChoices();
+      });
+    });
+    document.getElementById("class").addEventListener("change",event=>{
+      if(JOB_META[event.target.value]) selectedJobValue=event.target.value;
+    });
+    document.getElementById("level").addEventListener("input",event=>{
+      const max=Number(event.target.max||90);if(Number(event.target.value)>max)event.target.value=String(max);
+      if(Number(event.target.value)<1&&event.target.value!=="")event.target.value="1";
+    });
+    function fillForm(){
+      document.getElementById("ign").value=profile.ign;
+      selectedJobValue=profile.job||"";
+      document.getElementById("class").value=selectedJobValue;
+      document.getElementById("level").value=profile.level;
+      const meta=JOB_META[profile.job];
+      if(meta){activeJobTab=meta.key;selectJob(profile.job);}else{activeJobTab="rank1";document.getElementById("level").disabled=true;document.getElementById("level").value="";document.getElementById("levelLimitLabel").textContent="Pilih job";document.getElementById("jobSelectionNote").textContent="Pilih job untuk menentukan batas level.";renderJobChoices();}
+      setAvatar(document.getElementById("editAvatarPreview"),profile.avatar,"Foto profil",(profile.ign||"P").trim().charAt(0).toUpperCase());
+      pendingAvatar=profile.avatar||"";
+    }
+    document.querySelectorAll('[data-page="edit"]').forEach(el=>el.addEventListener("click",fillForm));
+    document.getElementById("profileForm").addEventListener("submit",event=>{
+      event.preventDefault();
+      const selectedJob=selectedJobValue||document.getElementById("class").value;
+      const selectedLevel=document.getElementById("level").value;
+      const selectedMeta=JOB_META[selectedJob];
+      if(!selectedJob){showToast("Pilih job class terlebih dahulu.");return;}
+      if(!selectedLevel||Number(selectedLevel)<1||Number(selectedLevel)>selectedMeta.max){showToast("Level harus antara 1 sampai "+selectedMeta.max+" untuk job ini.");return;}
+      profile={
+        username:profile.username,
+        ign:document.getElementById("ign").value.trim(),
+        job:selectedJob,
+        level:selectedLevel,
+        server:profile.server,
+        hours:profile.hours,
+        avatar:pendingAvatar
+      };
+      saveProfileToSupabase();
+    });
+
+
+    function devSetText(id,value){
+      const el=document.getElementById(id);
+      if(el) el.textContent=value==null?"--":String(value);
+    }
+    function devBytes(value){
+      const n=Number(value||0);
+      if(!n)return "0 B";
+      const units=["B","KB","MB","GB","TB"];
+      const i=Math.min(Math.floor(Math.log(n)/Math.log(1024)),units.length-1);
+      return (n/Math.pow(1024,i)).toFixed(i===0?0:1)+" "+units[i];
+    }
+    function devCell(row,value){
+      const td=document.createElement("td");
+      if(value instanceof Node) td.appendChild(value);
+      else td.textContent=value==null?"--":String(value);
+      row.appendChild(td);
+      return td;
+    }
+
+    function renderDevTableDetails(item){
+      const panel=document.getElementById("devTableDetails");
+      panel.replaceChildren();
+      const heading=document.createElement("b");
+      heading.textContent=`public.${item.name} · ${item.columns} columns`;
+      panel.appendChild(heading);
+      const table=document.createElement("table");
+      table.className="dev-table";
+      const thead=document.createElement("thead"),hr=document.createElement("tr");
+      ["Column","Type","Nullable","Default"].forEach(label=>{
+        const th=document.createElement("th");th.textContent=label;hr.appendChild(th);
+      });
+      thead.appendChild(hr);table.appendChild(thead);
+      const tbody=document.createElement("tbody");
+      (item.column_details||[]).forEach(column=>{
+        const tr=document.createElement("tr");
+        [column.name,column.type,column.nullable,column.default||"—"].forEach(value=>{
+          const td=document.createElement("td");td.textContent=value==null?"—":String(value);tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);panel.appendChild(table);
+    }
+    async function refreshDeveloperDashboard(){
+      if(!authState.loggedIn||authState.role!=="developer")return;
+      const status=document.getElementById("devConnectionStatus");
+      if(status)status.textContent="● CONNECTING";
+      try{
+        const client=await ensureSupabaseClient();
+        const {data,error}=await client.rpc("developer_dashboard_stats");
+        if(error)throw error;
+        devSetText("devDatabaseSize",data.database_size_pretty);
+        devSetText("devDatabaseName",data.database_name);
+        devSetText("devTableCount",data.public_table_count);
+        devSetText("devUserCount",data.auth_user_count);
+        devSetText("devPostgresVersion",data.postgres_version);
+        devSetText("devStorageUsed",devBytes(data.storage_bytes_used));
+        devSetText("devStorageFiles",`${data.storage_object_count||0} object files`);
+        devSetText("devBucketCount",data.storage_bucket_count);
+        devSetText("devActiveConnections",`${data.active_connections||0} / ${data.max_connections||"--"}`);
+        devSetText("devDatabaseStatus","CONNECTED");
+        if(status)status.textContent="● DATABASE CONNECTED";
+
+        const tableBody=document.getElementById("devTablesBody");
+        tableBody.replaceChildren();
+        (data.tables||[]).forEach(item=>{
+          const tr=document.createElement("tr");
+          tr.style.cursor="pointer";
+          const tableButton=document.createElement("button");
+          tableButton.type="button";tableButton.className="mini-btn";tableButton.textContent=item.name;
+          tableButton.addEventListener("click",()=>renderDevTableDetails(item));
+          devCell(tr,tableButton);
+          devCell(tr,Number(item.estimated_rows||0).toLocaleString("id-ID"));
+          devCell(tr,item.columns);
+          devCell(tr,item.size_pretty);
+          const badge=document.createElement("span");
+          badge.className="dev-badge"+(item.rls_enabled?"":" off");
+          badge.textContent=item.rls_enabled?"ENABLED":"OFF";
+          devCell(tr,badge);
+          tr.addEventListener("click",event=>{if(event.target!==tableButton)renderDevTableDetails(item);});
+          tableBody.appendChild(tr);
+        });
+        if(!(data.tables||[]).length){
+          const tr=document.createElement("tr");devCell(tr,"No public tables");tr.firstChild.colSpan=5;tableBody.appendChild(tr);
+        }
+
+        const bucketList=document.getElementById("devBucketsList");
+        bucketList.replaceChildren();
+        (data.storage_buckets||[]).forEach(bucket=>{
+          const item=document.createElement("div");
+          item.className="dev-recent-item";
+          const left=document.createElement("span");
+          const name=document.createElement("b");name.textContent=bucket.name||bucket.id;
+          const meta=document.createElement("small");meta.className="dev-muted";meta.textContent=`${bucket.id} · ${bucket.file_size_limit?("Max "+devBytes(bucket.file_size_limit)):"No file limit reported"}`;
+          left.append(name,document.createElement("br"),meta);
+          const state=document.createElement("span");state.className="dev-badge"+(bucket.public?"":" off");state.textContent=bucket.public?"PUBLIC":"PRIVATE";
+          item.append(left,state);bucketList.appendChild(item);
+        });
+        if(!(data.storage_buckets||[]).length){
+          const empty=document.createElement("div");empty.className="dev-muted";empty.textContent="Belum ada Storage bucket.";bucketList.appendChild(empty);
+        }
+
+        const recent=document.getElementById("devRecentActivity");
+        recent.replaceChildren();
+        (data.recent_activity||[]).forEach(activity=>{
+          const item=document.createElement("div");item.className="dev-recent-item";
+          const left=document.createElement("span");
+          const op=document.createElement("b");op.textContent=activity.operation||"QUERY";
+          const time=document.createElement("small");time.className="dev-muted";
+          time.textContent=activity.created_at?new Date(activity.created_at).toLocaleString("id-ID"):"";
+          left.append(op,document.createElement("br"),time);
+          const right=document.createElement("span");right.className=activity.succeeded?"dev-badge":"dev-badge off";
+          right.textContent=activity.succeeded?`${activity.row_count} rows · ${activity.duration_ms} ms`:"FAILED";
+          item.append(left,right);recent.appendChild(item);
+        });
+        if(!(data.recent_activity||[]).length){
+          const empty=document.createElement("div");empty.className="dev-muted";empty.textContent="Belum ada aktivitas SQL.";recent.appendChild(empty);
+        }
+      }catch(error){
+        if(status)status.textContent="● CONNECTION ERROR";
+        devSetText("devDatabaseStatus","ERROR");
+        showToast("Gagal memuat Developer Console: "+(error.message||"RPC error"));
+      }
+    }
+
+    function renderDeveloperQueryResult(result){
+      const output=document.getElementById("devSqlOutput");
+      output.replaceChildren();
+      const meta=document.getElementById("devQueryMeta");
+      if(!result||!result.ok){
+        const pre=document.createElement("pre");
+        pre.className="dev-error";
+        pre.textContent=(result?.code?result.code+" · ":"")+(result?.error||"Query gagal dijalankan.");
+        output.appendChild(pre);
+        meta.textContent="Execution failed";
+        return;
+      }
+      meta.textContent=`${result.command} · ${result.row_count} rows · ${result.duration_ms} ms`;
+      const rows=Array.isArray(result.rows)?result.rows:[];
+      if(rows.length){
+        const keys=[...new Set(rows.flatMap(row=>Object.keys(row||{})))];
+        const table=document.createElement("table");
+        const thead=document.createElement("thead"),headRow=document.createElement("tr");
+        keys.forEach(key=>{const th=document.createElement("th");th.textContent=key;headRow.appendChild(th);});
+        thead.appendChild(headRow);table.appendChild(thead);
+        const tbody=document.createElement("tbody");
+        rows.forEach(row=>{
+          const tr=document.createElement("tr");
+          keys.forEach(key=>{
+            const td=document.createElement("td");
+            const value=row?.[key];
+            td.textContent=value==null?"NULL":(typeof value==="object"?JSON.stringify(value):String(value));
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);output.appendChild(table);
+        if(result.limited){
+          const note=document.createElement("p");note.className="dev-muted";note.textContent="Hasil ditampilkan maksimal 200 baris.";output.appendChild(note);
+        }
+      }else{
+        const pre=document.createElement("pre");
+        pre.textContent=`Query berhasil dijalankan.\nCommand: ${result.command}\nAffected / returned rows: ${result.row_count}`;
+        output.appendChild(pre);
+      }
+    }
+    document.getElementById("devRunSql").addEventListener("click",async()=>{
+      if(authState.role!=="developer"){showToast("Developer access required.");return;}
+      const query=document.getElementById("devSqlInput").value.trim();
+      if(!query){showToast("Masukkan SQL query terlebih dahulu.");return;}
+      const bulk=/\b(update|delete|merge|drop|alter)\b/i.test(query)||(/\bon\s+conflict\b/i.test(query)&&/\bdo\s+update\b/i.test(query));
+      let confirmBulk=false;
+      if(bulk){
+        confirmBulk=window.confirm("Query ini dapat mengubah atau menghapus data/schema. Pastikan target dan dampaknya benar sebelum melanjutkan.");
+        if(!confirmBulk)return;
+      }
+      const button=document.getElementById("devRunSql");
+      button.disabled=true;button.textContent="Running...";
+      try{
+        const client=await ensureSupabaseClient();
+        const {data,error}=await client.rpc("developer_sql_execute",{p_sql:query,p_confirm_bulk:confirmBulk});
+        if(error)throw error;
+        renderDeveloperQueryResult(data);
+        if(data?.ok){
+          try{
+            const key="alcait_dev_sql_history";
+            const history=JSON.parse(localStorage.getItem(key)||"[]");
+            history.unshift({query,at:new Date().toISOString()});
+            localStorage.setItem(key,JSON.stringify(history.slice(0,15)));
+          }catch(_){}
+          showToast("SQL query berhasil dijalankan.");
+          refreshDeveloperDashboard();
+        }else{
+          showToast(data?.error||"Query gagal dijalankan.");
+        }
+      }catch(error){
+        renderDeveloperQueryResult({ok:false,error:error.message||"RPC request failed"});
+        showToast("SQL error: "+(error.message||"Permintaan gagal."));
+      }finally{
+        button.disabled=false;button.textContent="▶ Run Query";
+      }
+    });
+    document.getElementById("devClearSql").addEventListener("click",()=>{
+      document.getElementById("devSqlInput").value="";
+      document.getElementById("devSqlOutput").innerHTML="<pre>Hasil query akan muncul di sini.</pre>";
+      document.getElementById("devQueryMeta").textContent="Belum ada query";
+    });
+    document.getElementById("devRefresh").addEventListener("click",refreshDeveloperDashboard);
+
+    const chatMessagesEl=document.getElementById("chatMessages");
+    const chatForm=document.getElementById("chatForm");
+    const chatInput=document.getElementById("chatInput");
+    let globalMessages=[];
+    let communityMessages={};
+    let communityMemberships=new Set();
+    let chatRealtimeChannel=null;
+    let chatLoading=false;
+    function chatTime(value){return new Date(value).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});}
+    function escapeText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+    function currentMessages(){return activeRoom==="global"?globalMessages:(communityMessages[activeCommunityId]||[]);}
+    function stopChatRealtime(){
+      if(chatRealtimeChannel&&supabaseClient){supabaseClient.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null;}
+    }
+    const MSG_SELECT={
+      global_chat_messages:"id,body,created_at,sender_id,profiles!global_chat_messages_sender_id_fkey(ingame_name,class,level)",
+      community_messages:"id,community_id,body,created_at,sender_id,profiles!community_messages_sender_id_fkey(ingame_name,class,level)"
+    };
+    function mapMessage(row){return {id:row.id,text:row.body,created_at:row.created_at,sender_id:row.sender_id,community_id:row.community_id,profile:row.profiles||{}};}
+    function addMessage(list,msg){if(!list.some(x=>x.id===msg.id)){list.push(msg);list.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));}}
+    async function fetchOneMessage(table,id){
+      const {data,error}=await supabaseClient.from(table).select(MSG_SELECT[table]).eq("id",id).maybeSingle();
+      if(error||!data)return null;return mapMessage(data);
+    }
+    async function onLiveMessage(table,payload){
+      const isGlobal=table==="global_chat_messages";
+      if(payload.eventType==="DELETE"){
+        const id=payload.old&&payload.old.id;if(!id)return;
+        globalMessages=globalMessages.filter(m=>m.id!==id);
+        Object.keys(communityMessages).forEach(k=>{communityMessages[k]=communityMessages[k].filter(m=>m.id!==id);});
+        renderChat();return;
+      }
+      if(payload.eventType==="INSERT"){
+        const id=payload.new&&payload.new.id;if(!id)return;
+        if(!isGlobal&&!communityMemberships.has(payload.new.community_id))return;
+        const known=isGlobal?globalMessages:(communityMessages[payload.new.community_id]||[]);
+        if(known.some(x=>x.id===id))return;
+        const msg=await fetchOneMessage(table,id);if(!msg)return;
+        if(isGlobal)addMessage(globalMessages,msg);
+        else{communityMessages[payload.new.community_id]=communityMessages[payload.new.community_id]||[];addMessage(communityMessages[payload.new.community_id],msg);}
+        renderChat();
+      }
+    }
+    let chatSubscribedOnce=false;
+    function subscribeChatRealtime(){
+      if(!supabaseClient||chatRealtimeChannel)return;
+      chatRealtimeChannel=supabaseClient.channel("alcait-community-chat-live")
+        .on("postgres_changes",{event:"*",schema:"public",table:"global_chat_messages"},p=>onLiveMessage("global_chat_messages",p))
+        .on("postgres_changes",{event:"*",schema:"public",table:"community_messages"},p=>onLiveMessage("community_messages",p))
+        .on("postgres_changes",{event:"*",schema:"public",table:"communities"},()=>loadChatData(false))
+        .on("postgres_changes",{event:"*",schema:"public",table:"community_members"},()=>loadChatData(false))
+        .subscribe(status=>{
+          if(status==="SUBSCRIBED"){if(chatSubscribedOnce)loadChatData(false);chatSubscribedOnce=true;}
+        });
+    }
+    function isStaff(){return authState.role==="developer"||authState.role==="moderator";}
+    function askText(title,placeholder){
+      return new Promise(resolve=>{
+        const back=document.createElement("div");back.className="modal-back";
+        const box=document.createElement("div");box.className="modal-box";
+        const h=document.createElement("h3");h.textContent=title;
+        const ta=document.createElement("textarea");ta.placeholder=placeholder;ta.maxLength=1000;
+        const acts=document.createElement("div");acts.className="modal-actions";
+        const no=document.createElement("button");no.type="button";no.className="mini-btn";no.textContent="Batal";
+        const ok=document.createElement("button");ok.type="button";ok.className="mini-btn";ok.textContent="Kirim laporan";
+        const done=v=>{back.remove();resolve(v);};
+        no.onclick=()=>done(null);ok.onclick=()=>done(ta.value.trim());
+        back.addEventListener("click",e=>{if(e.target===back)done(null);});
+        acts.append(no,ok);box.append(h,ta,acts);back.appendChild(box);document.body.appendChild(back);ta.focus();
+      });
+    }
+    async function deleteMessage(m){
+      if(!confirm("Hapus pesan ini?"))return;
+      const table=activeRoom==="global"?"global_chat_messages":"community_messages";
+      const {data,error}=await supabaseClient.from(table).delete().eq("id",m.id).select("id");
+      if(error){showToast("Gagal menghapus: "+error.message);return;}
+      if(!data||!data.length){showToast("Pesan ini tidak bisa kamu hapus.");return;}
+      globalMessages=globalMessages.filter(x=>x.id!==m.id);
+      Object.keys(communityMessages).forEach(k=>{communityMessages[k]=communityMessages[k].filter(x=>x.id!==m.id);});
+      renderChat();showToast("Pesan dihapus.");
+    }
+    async function reportMessage(m){
+      const reason=await askText("Laporkan pesan ini","Jelaskan masalahnya (minimal 5 karakter)");
+      if(reason===null)return;
+      if(reason.length<5){showToast("Alasan minimal 5 karakter.");return;}
+      const {error}=await supabaseClient.from("reports").insert({reporter_id:currentUser.id,target_type:"message",target_id:m.id,reason});
+      if(error){showToast(error.code==="23505"?"Pesan ini sudah kamu laporkan.":"Gagal mengirim laporan: "+error.message);return;}
+      showToast("Laporan terkirim. Terima kasih.");
+    }
+    async function loadChatData(showLoading=true){
+      if(!authState.loggedIn||chatLoading)return;
+      chatLoading=true;
+      if(showLoading)chatMessagesEl.innerHTML='<div class="empty" style="margin:auto;border:0"><b>Memuat percakapan...</b></div>';
+      try{
+        const client=await ensureSupabaseClient();
+        const [globalResult,communityResult,membershipResult]=await Promise.all([
+          client.from("global_chat_messages").select("id,body,created_at,sender_id,profiles!global_chat_messages_sender_id_fkey(ingame_name,class,level)").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true}).limit(250),
+          client.from("communities").select("id,name,description,created_by,created_at").order("created_at",{ascending:false}),
+          client.from("community_members").select("community_id,user_id")
+        ]);
+        if(globalResult.error)throw globalResult.error;
+        if(communityResult.error)throw communityResult.error;
+        if(membershipResult.error)throw membershipResult.error;
+        globalMessages=(globalResult.data||[]).map(mapMessage);
+        communities=communityResult.data||[];
+        communityMemberships=new Set((membershipResult.data||[]).filter(x=>x.user_id===currentUser.id).map(x=>x.community_id));
+        if(activeCommunityId&&!communities.some(c=>c.id===activeCommunityId))activeCommunityId=null;
+        if(activeRoom==="community"&&activeCommunityId&&communityMemberships.has(activeCommunityId))await loadCommunityMessages(activeCommunityId);
+        else if(activeRoom==="community"&&activeCommunityId&&!communityMemberships.has(activeCommunityId))activeCommunityId=null;
+        subscribeChatRealtime();
+        renderChat();
+      }catch(error){
+        chatMessagesEl.innerHTML='<div class="empty" style="margin:auto;border:0"><b>Chat gagal dimuat</b><p>'+escapeText(error.message||"Periksa koneksi dan izin database.")+'</p></div>';
+        showToast("Gagal memuat chat: "+(error.message||"Kesalahan database"));
+      }finally{chatLoading=false;}
+    }
+    async function loadCommunityMessages(communityId){
+      const {data,error}=await supabaseClient.from("community_messages").select("id,community_id,body,created_at,sender_id,profiles!community_messages_sender_id_fkey(ingame_name,class,level)").eq("community_id",communityId).order("created_at",{ascending:true}).limit(300);
+      if(error)throw error;
+      communityMessages[communityId]=(data||[]).map(mapMessage);
+    }
+    function renderCommunities(){
+      const list=document.getElementById("communityRoomList");
+      list.innerHTML="";
+      if(!communities.length){const small=document.createElement("div");small.className="community-entry-meta";small.textContent="Belum ada komunitas. Buat komunitas pertama.";list.appendChild(small);return;}
+      communities.forEach(c=>{
+        const entry=document.createElement("div");entry.className="community-entry";
+        const title=document.createElement("div");title.className="community-entry-title";title.textContent=c.name;
+        const meta=document.createElement("div");meta.className="community-entry-meta";meta.textContent=(c.description||"Komunitas pemain Alcait")+(c.created_by===currentUser.id?" · Pembuat":"");
+        const actions=document.createElement("div");actions.className="community-entry-actions";
+        const joined=communityMemberships.has(c.id);
+        if(joined){
+          const open=document.createElement("button");open.className="mini-btn";open.textContent="Buka chat";open.addEventListener("click",async()=>{activeRoom="community";activeCommunityId=c.id;await loadCommunityMessages(c.id);renderChat();});actions.appendChild(open);
+          if(c.created_by!==currentUser.id){const leave=document.createElement("button");leave.className="mini-btn";leave.textContent="Keluar";leave.addEventListener("click",()=>leaveCommunity(c.id));actions.appendChild(leave);}
+        }else{
+          const join=document.createElement("button");join.className="mini-btn";join.textContent="Gabung";join.addEventListener("click",()=>joinCommunity(c.id));actions.appendChild(join);
+        }
+        if(c.created_by===currentUser.id){const del=document.createElement("button");del.className="mini-btn";del.style.color="#b42318";del.textContent="Hapus";del.addEventListener("click",()=>deleteCommunity(c.id,c.name));actions.appendChild(del);}
+        entry.append(title,meta,actions);list.appendChild(entry);
+      });
+    }
+    async function joinCommunity(id){
+      try{
+        const {error}=await supabaseClient.from("community_members").insert({community_id:id,user_id:currentUser.id});
+        if(error&&error.code!=="23505")throw error;
+        communityMemberships.add(id);activeRoom="community";activeCommunityId=id;await loadCommunityMessages(id);renderChat();showToast("Berhasil bergabung ke komunitas.");
+      }catch(error){showToast("Gagal bergabung: "+error.message);}
+    }
+    async function leaveCommunity(id){
+      const c=communities.find(x=>x.id===id);
+      if(c?.created_by===currentUser.id){showToast("Pembuat komunitas tidak dapat keluar. Hapus komunitas jika ingin menutupnya.");return;}
+      try{
+        const {error}=await supabaseClient.from("community_members").delete().eq("community_id",id).eq("user_id",currentUser.id);
+        if(error)throw error;
+        communityMemberships.delete(id);delete communityMessages[id];
+        if(activeCommunityId===id){activeCommunityId=null;activeRoom="community";}
+        renderChat();showToast("Berhasil keluar dari komunitas.");
+      }catch(error){showToast("Gagal keluar: "+error.message);}
+    }
+    async function deleteCommunity(id,name){
+      if(!confirm('Hapus komunitas "'+name+'" beserta seluruh pesan dan anggotanya? Tindakan ini tidak dapat dibatalkan.'))return;
+      try{
+        const {error}=await supabaseClient.from("communities").delete().eq("id",id);
+        if(error)throw error;
+        communities=communities.filter(c=>c.id!==id);delete communityMessages[id];communityMemberships.delete(id);
+        if(activeCommunityId===id)activeCommunityId=null;
+        renderChat();showToast("Komunitas berhasil dihapus.");
+      }catch(error){showToast("Hanya pembuat komunitas yang dapat menghapusnya: "+error.message);}
+    }
+    /* ---- Foto profil di chat: diambil sekali per pengirim, lalu disimpan di memori ---- */
+    const chatAvatars=new Map(),chatAvatarPending=new Set();
+    function chatInitial(name){return (name||"P").trim().charAt(0).toUpperCase()||"P";}
+    function paintChatAvatars(){
+      document.querySelectorAll(".msg-av[data-sender]").forEach(el=>{
+        const id=el.dataset.sender,src=id===currentUser?.id?profile.avatar:chatAvatars.get(id);
+        if(src&&AVATAR_RE.test(src)&&!el.querySelector("img"))setAvatar(el,src,"Foto "+(el.dataset.name||"pemain"),"");
+      });
+    }
+    async function ensureChatAvatars(messages){
+      if(!supabaseClient)return;
+      const ids=[...new Set(messages.map(m=>m.sender_id))].filter(id=>id&&id!==currentUser?.id&&!chatAvatars.has(id)&&!chatAvatarPending.has(id));
+      if(!ids.length){paintChatAvatars();return;}
+      ids.forEach(id=>chatAvatarPending.add(id));
+      try{
+        const {data,error}=await supabaseClient.from("profiles").select("id,avatar").in("id",ids);
+        if(!error)(data||[]).forEach(r=>chatAvatars.set(r.id,(r.avatar&&AVATAR_RE.test(r.avatar))?r.avatar:""));
+        ids.forEach(id=>{if(!chatAvatars.has(id)&&!error)chatAvatars.set(id,"");});
+      }catch(e){}
+      ids.forEach(id=>chatAvatarPending.delete(id));
+      paintChatAvatars();
+    }
+    function renderChat(){
+      document.querySelectorAll("[data-room]").forEach(b=>b.classList.toggle("active",b.dataset.room===activeRoom));
+      document.getElementById("communityRoomArea").hidden=activeRoom!=="community";
+      const community=communities.find(c=>c.id===activeCommunityId);
+      document.getElementById("chatRoomTitle").textContent=activeRoom==="global"?"🌐 Global Chat":("♧ "+(community?.name||"Komunitas"));
+      const sub=document.getElementById("chatRoomSubtitle");sub.textContent=activeRoom==="global"?"":(community?"":"Gabung komunitas untuk mulai mengobrol");sub.hidden=!sub.textContent;
+      const actions=document.getElementById("chatRoomActions");actions.innerHTML="";
+      chatMessagesEl.innerHTML="";
+      const messages=currentMessages();
+      if(!messages.length){const empty=document.createElement("div");empty.className="empty";empty.style.cssText="margin:auto;border:0";empty.innerHTML="<b>Belum ada pesan</b><p>Jadilah yang pertama memulai percakapan.</p>";chatMessagesEl.appendChild(empty);}
+      messages.forEach(m=>{
+        const author=m.profile?.ingame_name||"Pemain";
+        const mine=m.sender_id===currentUser?.id;
+        const row=document.createElement("div");row.className="msg-row"+(mine?" mine":"");
+        const av=document.createElement("div");av.className="avatar msg-av";av.dataset.sender=m.sender_id||"";av.dataset.name=author;av.textContent=chatInitial(author);
+        const item=document.createElement("div");item.className="message"+(mine?" mine":"");
+        const meta=document.createElement("div");meta.className="message-meta";
+        const job=m.profile?.class||"Job belum diatur";const level=m.profile?.level?"Lv. "+m.profile.level:"Level belum diatur";
+        meta.textContent=author+" · "+job+" · "+level+" · "+chatTime(m.created_at);
+        const body=document.createElement("div");body.className="message-text";body.textContent=m.text;
+        item.append(meta,body);
+        const acts=document.createElement("div");acts.className="message-actions";
+        const isOwnerOfRoom=activeRoom==="community"&&community&&community.created_by===currentUser?.id;
+        if(!mine){const rep=document.createElement("button");rep.type="button";rep.className="msg-act";rep.textContent="Lapor";rep.addEventListener("click",()=>reportMessage(m));acts.appendChild(rep);}
+        if(mine||isStaff()||isOwnerOfRoom){const del=document.createElement("button");del.type="button";del.className="msg-act danger";del.textContent="Hapus";del.addEventListener("click",()=>deleteMessage(m));acts.appendChild(del);}
+        if(acts.childNodes.length)item.appendChild(acts);
+        row.append(av,item);chatMessagesEl.appendChild(row);
+      });
+      chatMessagesEl.scrollTop=chatMessagesEl.scrollHeight;
+      paintChatAvatars();ensureChatAvatars(messages);
+      renderCommunities();
+      const canSend=activeRoom==="global"||(community&&communityMemberships.has(activeCommunityId));
+      chatInput.disabled=!canSend;document.getElementById("sendChatBtn").disabled=!canSend;
+      chatInput.placeholder=canSend?"Tulis pesan...":"Gabung komunitas untuk mengirim pesan";
+    }
+    document.querySelectorAll("[data-room]").forEach(b=>b.addEventListener("click",async()=>{
+      activeRoom=b.dataset.room;
+      if(activeRoom==="community"&&!activeCommunityId){const first=communities.find(c=>communityMemberships.has(c.id));activeCommunityId=first?.id||null;}
+      if(activeRoom==="community"&&activeCommunityId&&communityMemberships.has(activeCommunityId)){
+        try{await loadCommunityMessages(activeCommunityId);}catch(error){showToast("Gagal memuat chat komunitas: "+error.message);}
+      }
+      renderChat();
+    }));
+    document.getElementById("showCreateCommunity").addEventListener("click",()=>{
+      const f=document.getElementById("communityCreateForm");f.hidden=!f.hidden;
+      if(!f.hidden)document.getElementById("communityName").focus();
+    });
+    document.getElementById("communityCreateForm").addEventListener("submit",async e=>{
+      e.preventDefault();const name=document.getElementById("communityName").value.trim();
+      const description=document.getElementById("communityDescription").value.trim();
+      if(name.length<2){showToast("Nama komunitas minimal 2 karakter.");return;}
+      try{
+        const {data,error}=await supabaseClient.from("communities").insert({name,description,created_by:currentUser.id}).select("id,name,description,created_by,created_at").single();
+        if(error)throw error;
+        const {error:joinError}=await supabaseClient.from("community_members").insert({community_id:data.id,user_id:currentUser.id});
+        if(joinError)throw joinError;
+        communities.unshift(data);communityMemberships.add(data.id);communityMessages[data.id]=[];activeRoom="community";activeCommunityId=data.id;
+        document.getElementById("communityName").value="";document.getElementById("communityDescription").value="";document.getElementById("communityCreateForm").hidden=true;
+        renderChat();showToast("Komunitas berhasil dibuat.");
+      }catch(error){showToast("Gagal membuat komunitas: "+error.message);}
+    });
+    chatForm.addEventListener("submit",async e=>{
+      e.preventDefault();const value=chatInput.value.trim();if(!value)return;
+      const now=Date.now(),remaining=5000-(now-lastMessageAt);
+      if(remaining>0){showToast("Tunggu "+Math.ceil(remaining/1000)+" detik sebelum mengirim lagi.");return;}
+      const button=document.getElementById("sendChatBtn");button.disabled=true;
+      try{
+        const table=activeRoom==="global"?"global_chat_messages":"community_messages";
+        const payload=activeRoom==="global"?{sender_id:currentUser.id,body:value}:{community_id:activeCommunityId,sender_id:currentUser.id,body:value};
+        const {data:inserted,error}=await supabaseClient.from(table).insert(payload).select(MSG_SELECT[table]).single();
+        if(error)throw error;
+        lastMessageAt=Date.now();chatInput.value="";
+        const msg=mapMessage(inserted);
+        if(activeRoom==="global")addMessage(globalMessages,msg);
+        else{communityMessages[activeCommunityId]=communityMessages[activeCommunityId]||[];addMessage(communityMessages[activeCommunityId],msg);}
+        renderChat();
+      }catch(error){showToast("Pesan gagal dikirim: "+error.message);}
+      finally{button.disabled=false;}
+    });
+    document.getElementById("avatarFile").addEventListener("change",e=>{
+      const file=e.target.files?.[0];if(!file)return;
+      if(!/^image\/(png|jpeg|webp)$/.test(file.type)){showToast("Format gambar tidak didukung.");e.target.value="";return;}
+      if(file.size>5*1024*1024){showToast("Ukuran foto maksimal 5 MB.");e.target.value="";return;}
+      const reader=new FileReader();
+      reader.onload=()=>{
+        const img=new Image();
+        img.onload=()=>{
+          const canvas=document.createElement("canvas"),max=256,scale=Math.min(1,max/Math.max(img.width,img.height));
+          canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+          canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+          pendingAvatar=canvas.toDataURL("image/jpeg",0.78);
+          setAvatar(document.getElementById("editAvatarPreview"),pendingAvatar,"Pratinjau foto profil","P");
+        };
+        img.src=reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    /* ===== Party finder ===== */
+    let partyTab="find",partyList=[],partyRequests=[],partyMessages=[],partyLoading=false,partyQueued=false,partyChannel=null,partySubscribedOnce=false,partyReloadTimer=null,partyMsgTimer=null,lastPartyMsgAt=0,prevMyPartyId=null,partyDraft="",partyFilter={q:"",job:""};
+    const partyBody=document.getElementById("partyBody"),partyTabsEl=document.getElementById("partyTabs");
+    const ALL_JOBS=Object.values(JOB_GROUPS).flatMap(g=>g.jobs);
+    function mk(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+    function mkBtn(label,cls,fn){const b=mk("button",cls,label);b.type="button";b.addEventListener("click",fn);return b;}
+    const PARTY_STATUS={open:["Terbuka",""],full:["Penuh","full"],running:["Sedang run","running"]};
+    function partyMembers(p){return p.party_members||[];}
+    function memberName(m){return (m.profiles&&m.profiles.ingame_name)||"Pemain";}
+    function hostOf(p){return partyMembers(p).find(m=>m.role==="host")||{profiles:null};}
+    function myParty(){return partyList.find(p=>partyMembers(p).some(m=>m.player_id===currentUser?.id))||null;}
+    function partyRunText(p){
+      if(p.status==="running")return "Sedang berjalan";
+      if(!p.starts_at)return "Jam fleksibel";
+      return new Date(p.starts_at).toLocaleString("id-ID",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+    }
+    function fact(label,value){const d=mk("div");d.append(mk("b","",label),mk("span","",value));return d;}
+    function chipRow(list){const w=mk("div","party-chips");list.forEach(t=>w.appendChild(mk("span","party-chip",t)));return w;}
+
+    /* pemilih job + level (dipakai buat party dan minta gabung; sengaja kosong tiap kali) */
+    function makeJobPicker(){
+      const state={job:"",tab:"rank1"};
+      const root=mk("div","party-jobpick"),picker=mk("div","job-picker"),tabs=mk("div","job-rank-tabs"),grid=mk("div","job-choice-grid"),note=mk("div","job-selection-note","Pilih job untuk menentukan batas level.");
+      const field=mk("div","field"),label=mk("label","","Level "),tag=mk("span","level-limit-label","Pilih job dulu"),lvl=mk("input");
+      label.appendChild(tag);lvl.type="number";lvl.min="1";lvl.inputMode="numeric";lvl.placeholder="Pilih job dulu";lvl.disabled=true;
+      field.append(label,lvl);picker.append(tabs,grid,note);root.append(picker,field);
+      function paint(){
+        tabs.replaceChildren();grid.replaceChildren();
+        Object.entries(JOB_GROUPS).forEach(([key,g])=>{const b=mkBtn(g.label,"job-rank-tab"+(state.tab===key?" active":""),()=>{state.tab=key;paint();});tabs.appendChild(b);});
+        JOB_GROUPS[state.tab].jobs.forEach(j=>grid.appendChild(mkBtn(j,"job-choice"+(state.job===j?" selected":""),()=>{
+          state.job=j;const max=JOB_META[j].max;lvl.disabled=false;lvl.max=String(max);lvl.placeholder="1–"+max;tag.textContent="Maks. "+max;
+          if(lvl.value&&Number(lvl.value)>max)lvl.value=String(max);note.textContent=j+" · "+JOB_META[j].label;paint();})));
+      }
+      paint();
+      return {el:root,get job(){return state.job;},get level(){return Number(lvl.value);},
+        validate(){if(!state.job)return "Pilih job dulu.";const max=JOB_META[state.job].max,v=lvl.value===""?NaN:Number(lvl.value);if(!Number.isInteger(v)||v<1||v>max)return "Level untuk "+state.job+" harus 1–"+max+".";return "";}};
+    }
+    /* pemilih banyak job (job yang dicari), maksimal 6 */
+    function makeJobMulti(max){
+      const sel=[];let tab="rank1";
+      const root=mk("div","party-jobpick party-wanted"),chips=mk("div","party-chips"),picker=mk("div","job-picker"),tabs=mk("div","job-rank-tabs"),grid=mk("div","job-choice-grid");
+      picker.append(tabs,grid);root.append(chips,picker);
+      function paint(){
+        chips.replaceChildren();
+        if(!sel.length)chips.appendChild(mk("small","","Belum ada job dipilih (opsional)."));
+        sel.forEach(j=>{const c=mk("span","party-chip",j);const x=mkBtn("×","",()=>{sel.splice(sel.indexOf(j),1);paint();});x.setAttribute("aria-label","Hapus "+j);c.appendChild(x);chips.appendChild(c);});
+        tabs.replaceChildren();grid.replaceChildren();
+        Object.entries(JOB_GROUPS).forEach(([key,g])=>tabs.appendChild(mkBtn(g.label,"job-rank-tab"+(tab===key?" active":""),()=>{tab=key;paint();})));
+        JOB_GROUPS[tab].jobs.forEach(j=>grid.appendChild(mkBtn(j,"job-choice"+(sel.includes(j)?" selected":""),()=>{
+          const i=sel.indexOf(j);if(i>=0)sel.splice(i,1);else if(sel.length<max)sel.push(j);else showToast("Maksimal "+max+" job.");paint();})));
+      }
+      paint();
+      return {el:root,get jobs(){return sel.slice();}};
+    }
+    function openModal(title,content,okLabel,onOk){
+      const back=mk("div","modal-back"),box=mk("div","modal-box");box.style.maxHeight="88vh";box.style.overflow="auto";
+      const acts=mk("div","modal-actions");
+      const close=()=>back.remove();
+      const ok=mkBtn(okLabel,"mini-btn",async()=>{ok.disabled=true;try{const keep=await onOk();if(keep!==false)close();}finally{ok.disabled=false;}});
+      acts.append(mkBtn("Batal","mini-btn",close),ok);
+      box.append(mk("h3","",title),content,acts);back.appendChild(box);
+      back.addEventListener("click",e=>{if(e.target===back)close();});document.body.appendChild(back);
+    }
+    async function partyRpc(name,args,okMsg){
+      const {error}=await supabaseClient.rpc(name,args);
+      if(error){showToast(error.message||"Terjadi kesalahan.");return false;}
+      if(okMsg)showToast(okMsg);return true;
+    }
+
+    async function loadParty(showLoading=true){
+      if(!authState.loggedIn)return;
+      if(partyLoading){partyQueued=true;return;}
+      partyLoading=true;
+      if(showLoading&&!partyList.length)partyBody.replaceChildren(mk("div","empty","Memuat party..."));
+      try{
+        await ensureSupabaseClient();
+        const [pr,rq]=await Promise.all([
+          supabaseClient.from("parties").select("id,host_id,title,goal,min_stats,wanted_jobs,notes,slots,status,starts_at,created_at,last_activity_at,party_members(player_id,role,job,level,profiles!party_members_player_id_fkey(ingame_name))").order("created_at",{ascending:false}).limit(100),
+          supabaseClient.from("party_join_requests").select("id,party_id,player_id,job,level,note,status,created_at,profiles!party_join_requests_player_id_fkey(ingame_name)").order("created_at",{ascending:true})]);
+        if(pr.error)throw pr.error;if(rq.error)throw rq.error;
+        partyList=pr.data||[];partyRequests=rq.data||[];
+        const mine=myParty();
+        if(mine)await loadPartyMessages(mine.id,false);else partyMessages=[];
+        if(prevMyPartyId&&!mine)showToast("Kamu tidak lagi ada di party itu (selesai, ditutup, atau kedaluwarsa).");
+        if(mine&&!prevMyPartyId&&partyTab==="create")partyTab="mine";
+        prevMyPartyId=mine?mine.id:null;
+        subscribePartyRealtime();
+        renderParty();
+      }catch(error){
+        const box=mk("div","empty");box.append(mk("b","","Party gagal dimuat"),mk("p","",error.message||"Periksa koneksi dan izin database."));partyBody.replaceChildren(box);
+      }finally{
+        partyLoading=false;if(partyQueued){partyQueued=false;loadParty(false);}
+      }
+    }
+    async function loadPartyMessages(partyId,render=true){
+      const {data,error}=await supabaseClient.from("party_messages").select("id,body,created_at,sender_id").eq("party_id",partyId).order("created_at",{ascending:true}).limit(200);
+      if(error)throw error;
+      partyMessages=data||[];
+      if(render)renderPartyChatList();
+    }
+    function schedulePartyReload(){clearTimeout(partyReloadTimer);partyReloadTimer=setTimeout(()=>loadParty(false),350);}
+    function subscribePartyRealtime(){
+      if(!supabaseClient||partyChannel)return;
+      partyChannel=supabaseClient.channel("alcait-party-live")
+        .on("postgres_changes",{event:"*",schema:"public",table:"parties"},schedulePartyReload)
+        .on("postgres_changes",{event:"*",schema:"public",table:"party_members"},schedulePartyReload)
+        .on("postgres_changes",{event:"*",schema:"public",table:"party_join_requests"},schedulePartyReload)
+        .on("postgres_changes",{event:"*",schema:"public",table:"party_messages"},()=>{
+          const mine=myParty();if(!mine)return;clearTimeout(partyMsgTimer);
+          partyMsgTimer=setTimeout(()=>loadPartyMessages(mine.id).catch(()=>{}),250);})
+        .subscribe(status=>{if(status==="SUBSCRIBED"){if(partySubscribedOnce)loadParty(false);partySubscribedOnce=true;}});
+    }
+    function stopPartyRealtime(){
+      clearTimeout(partyReloadTimer);clearTimeout(partyMsgTimer);
+      if(partyChannel&&supabaseClient){supabaseClient.removeChannel(partyChannel);partyChannel=null;}
+      partySubscribedOnce=false;
+    }
+    function resetPartyState(){guideData=null;stopPartyRealtime();partyList=[];partyRequests=[];partyMessages=[];prevMyPartyId=null;partyTab="find";partyDraft="";}
+
+    function renderParty(){
+      renderPartyTabs();
+      if(partyTab==="create"){if(!partyBody.querySelector(".party-form"))renderPartyCreate();return;}
+      if(partyTab==="mine")renderPartyMine();else renderPartyFind();
+    }
+    function renderPartyTabs(){
+      partyTabsEl.replaceChildren();
+      const mine=myParty(),pending=mine&&mine.host_id===currentUser?.id?partyRequests.filter(r=>r.party_id===mine.id&&r.status==="pending").length:0;
+      [["find","Cari Party"],["mine","Party Saya"],["create","Buat Party"]].forEach(([key,label])=>{
+        const b=mkBtn(label,"party-tab"+(partyTab===key?" active":""),()=>{partyTab=key;partyBody.replaceChildren();renderParty();});
+        if(key==="mine"&&pending)b.appendChild(mk("span","dot",String(pending)));
+        partyTabsEl.appendChild(b);
+      });
+    }
+
+    /* --- Cari Party --- */
+    function renderPartyFind(){
+      const wrap=mk("div","party-wrap");
+      const mine=myParty();
+      if(mine){const ban=mk("div","party-banner");ban.append(mk("span","","Kamu sudah ada di party “"+mine.title+"”."),mkBtn("Buka Party Saya","btn btn-outline",()=>{partyTab="mine";renderParty();}));wrap.appendChild(ban);}
+      const f=mk("div","party-filter"),q=mk("input"),js=mk("select");
+      q.type="search";q.placeholder="Cari judul, tujuan, atau nama ketua";q.value=partyFilter.q;q.maxLength=60;
+      js.appendChild(new Option("Semua job dicari",""));ALL_JOBS.forEach(j=>js.appendChild(new Option(j,j)));js.value=partyFilter.job;
+      const list=mk("div","party-list");
+      const draw=()=>{
+        list.replaceChildren();
+        const term=partyFilter.q.trim().toLowerCase();
+        const rows=partyList.filter(p=>(!partyFilter.job||(p.wanted_jobs||[]).includes(partyFilter.job))&&(!term||[p.title,p.goal,p.min_stats,memberName(hostOf(p))].some(t=>(t||"").toLowerCase().includes(term))))
+          .sort((a,b)=>(a.status==="open"?0:1)-(b.status==="open"?0:1));
+        if(!rows.length){const e=mk("div","empty");e.append(mk("b","",partyList.length?"Tidak ada party yang cocok":"Belum ada party"),mk("p","",partyList.length?"Coba ubah pencarian atau filter job.":"Jadilah yang pertama membuat party."));list.appendChild(e);return;}
+        rows.forEach(p=>list.appendChild(partyCard(p,mine)));
+      };
+      q.addEventListener("input",()=>{partyFilter.q=q.value;draw();});js.addEventListener("change",()=>{partyFilter.job=js.value;draw();});
+      f.append(q,js);wrap.append(f,list);partyBody.replaceChildren(wrap);draw();
+    }
+    function partyCard(p,mine){
+      const c=mk("div","party-card"+(p.status!=="open"?" dim":""));
+      const top=mk("div","party-card-top"),left=mk("div");
+      left.appendChild(mk("h3","",p.title));if(p.goal)left.appendChild(mk("div","party-goal",p.goal));
+      const st=PARTY_STATUS[p.status]||[p.status,""];top.append(left,mk("span","party-pill "+st[1],st[0]));c.appendChild(top);
+      const facts=mk("div","party-facts");
+      facts.appendChild(fact("Ketua",memberName(hostOf(p))));
+      facts.appendChild(fact("Slot",partyMembers(p).length+" / "+p.slots));
+      facts.appendChild(fact("Jam run",partyRunText(p)));
+      if(p.min_stats)facts.appendChild(fact("Statistik min.",p.min_stats));
+      c.appendChild(facts);
+      if((p.wanted_jobs||[]).length){const w=mk("div");w.appendChild(mk("small","","Mencari: "));w.appendChild(chipRow(p.wanted_jobs));c.appendChild(w);}
+      if(p.notes)c.appendChild(mk("div","party-goal",p.notes));
+      const acts=mk("div","party-actions");
+      const req=partyRequests.find(r=>r.party_id===p.id&&r.player_id===currentUser?.id);
+      const isMine=mine&&mine.id===p.id;
+      if(p.host_id!==currentUser?.id)acts.appendChild(mkBtn("Lapor","party-link",()=>reportParty(p)));
+      if(isMine)acts.appendChild(mkBtn("Party kamu","btn btn-outline",()=>{partyTab="mine";renderParty();}));
+      else if(mine){const b=mkBtn("Kamu sudah di party","btn btn-outline",()=>{});b.disabled=true;acts.appendChild(b);}
+      else if(p.status==="running"){const b=mkBtn("Sedang berjalan","btn btn-outline",()=>{});b.disabled=true;acts.appendChild(b);}
+      else if(p.status==="full"){const b=mkBtn("Slot penuh","btn btn-outline",()=>{});b.disabled=true;acts.appendChild(b);}
+      else if(req&&req.status==="rejected"){const b=mkBtn("Ditolak","btn btn-outline",()=>{});b.disabled=true;acts.appendChild(b);}
+      else if(req){acts.appendChild(mkBtn("Batalkan permintaan","btn btn-outline",()=>cancelRequest(req)));}
+      else acts.appendChild(mkBtn("Minta gabung","btn btn-primary",()=>openJoin(p)));
+      c.appendChild(acts);return c;
+    }
+    function openJoin(p){
+      const picker=makeJobPicker(),box=mk("div","party-form"),note=mk("input");
+      note.maxLength=120;note.placeholder="Catatan untuk ketua (opsional)";
+      const hint=mk("small","","Pilih job dan level yang akan kamu pakai di run ini.");
+      const nf=mk("div","field");nf.appendChild(note);box.append(hint,picker.el,nf);
+      openModal("Minta gabung: "+p.title,box,"Kirim permintaan",async()=>{
+        const err=picker.validate();if(err){showToast(err);return false;}
+        const ok=await partyRpc("party_request_join",{p_party_id:p.id,p_job:picker.job,p_level:picker.level,p_note:note.value.trim()||null},"Permintaan terkirim. Tunggu jawaban ketua.");
+        if(!ok){loadParty(false);return false;}
+        await loadParty(false);
+      });
+    }
+    async function cancelRequest(req){
+      const {data,error}=await supabaseClient.from("party_join_requests").delete().eq("id",req.id).select("id");
+      if(error){showToast(error.message);return;}
+      if(!data||!data.length){showToast("Permintaan sudah tidak ada.");}
+      else showToast("Permintaan dibatalkan.");
+      loadParty(false);
+    }
+    async function reportParty(p){
+      const reason=await askText("Laporkan party ini","Jelaskan masalahnya (minimal 5 karakter)");
+      if(reason===null)return;
+      if(reason.length<5){showToast("Alasan minimal 5 karakter.");return;}
+      const {error}=await supabaseClient.from("reports").insert({reporter_id:currentUser.id,target_type:"party",target_id:p.id,reason});
+      if(error){showToast(error.code==="23505"?"Party ini sudah kamu laporkan.":"Gagal mengirim laporan: "+error.message);return;}
+      showToast("Laporan terkirim. Terima kasih.");
+    }
+
+    /* --- Party Saya --- */
+    function renderPartyMine(){
+      const wrap=mk("div","party-wrap"),mine=myParty();
+      if(!mine){
+        const e=mk("div","empty");e.append(mk("b","","Kamu belum ada di party"),mk("p","","Cari party yang cocok atau buat party sendiri."));
+        const row=mk("div","party-actions");row.style.justifyContent="center";
+        row.append(mkBtn("Cari Party","btn btn-outline",()=>{partyTab="find";renderParty();}),mkBtn("Buat Party","btn btn-primary",()=>{partyTab="create";partyBody.replaceChildren();renderParty();}));
+        e.appendChild(row);wrap.appendChild(e);
+        const my=partyRequests.filter(r=>r.player_id===currentUser?.id);
+        if(my.length){
+          const sec=mk("div","party-section");sec.appendChild(mk("h4","","Permintaan gabung kamu"));
+          my.forEach(r=>{
+            const p=partyList.find(x=>x.id===r.party_id),row2=mk("div","party-member"),info=mk("div");
+            info.append(mk("b","",p?p.title:"Party"),mk("small","",r.job+" · Lv. "+r.level+" · "+(r.status==="rejected"?"Ditolak":"Menunggu ketua")));
+            const btns=mk("div","btns");btns.appendChild(mkBtn(r.status==="rejected"?"Hapus":"Batalkan","mini-btn",()=>cancelRequest(r)));
+            row2.append(info,btns);sec.appendChild(row2);
+          });
+          wrap.appendChild(sec);
+        }
+        partyBody.replaceChildren(wrap);return;
+      }
+      const isHost=mine.host_id===currentUser?.id;
+      const card=mk("div","party-card"),top=mk("div","party-card-top"),left=mk("div");
+      left.appendChild(mk("h3","",mine.title));if(mine.goal)left.appendChild(mk("div","party-goal",mine.goal));
+      const st=PARTY_STATUS[mine.status]||[mine.status,""];top.append(left,mk("span","party-pill "+st[1],st[0]));card.appendChild(top);
+      const facts=mk("div","party-facts");
+      facts.appendChild(fact("Slot",partyMembers(mine).length+" / "+mine.slots));
+      facts.appendChild(fact("Jam run",partyRunText(mine)));
+      if(mine.min_stats)facts.appendChild(fact("Statistik min.",mine.min_stats));
+      card.appendChild(facts);
+      if((mine.wanted_jobs||[]).length){const w=mk("div");w.appendChild(mk("small","","Mencari: "));w.appendChild(chipRow(mine.wanted_jobs));card.appendChild(w);}
+      if(mine.notes)card.appendChild(mk("div","party-goal",mine.notes));
+      const acts=mk("div","party-actions");
+      if(isHost){
+        if(mine.status!=="running")acts.appendChild(mkBtn("Mulai run","btn btn-outline",()=>startRun(mine)));
+        acts.appendChild(mkBtn(mine.status==="running"?"Run selesai":"Tutup party","btn btn-primary",()=>finishParty(mine)));
+      }else acts.appendChild(mkBtn("Keluar party","btn btn-outline",()=>leaveParty(mine)));
+      card.appendChild(acts);wrap.appendChild(card);
+
+      const ms=mk("div","party-section");ms.appendChild(mk("h4","","Anggota"));
+      partyMembers(mine).slice().sort((a,b)=>(b.role==="host")-(a.role==="host")).forEach(m=>{
+        const row=mk("div","party-member"),info=mk("div");
+        info.append(mk("b","",memberName(m)+(m.role==="host"?" · Ketua":"")),mk("small","",(m.job||"Job belum diatur")+(m.level?" · Lv. "+m.level:"")));
+        row.appendChild(info);
+        if(isHost&&m.player_id!==currentUser.id){const btns=mk("div","btns");btns.appendChild(mkBtn("Keluarkan","mini-btn",()=>kickMember(mine,m)));row.appendChild(btns);}
+        ms.appendChild(row);
+      });
+      wrap.appendChild(ms);
+
+      if(isHost){
+        const reqs=partyRequests.filter(r=>r.party_id===mine.id&&r.status==="pending");
+        const rs=mk("div","party-section");rs.appendChild(mk("h4","","Permintaan gabung ("+reqs.length+")"));
+        if(!reqs.length)rs.appendChild(mk("div","party-note",mine.status==="running"?"Party sudah berjalan, tidak menerima anggota baru.":"Belum ada permintaan."));
+        reqs.forEach(r=>{
+          const row=mk("div","party-member"),info=mk("div");
+          info.append(mk("b","",(r.profiles&&r.profiles.ingame_name)||"Pemain"),mk("small","",r.job+" · Lv. "+r.level+(r.note?" · “"+r.note+"”":"")));
+          const btns=mk("div","btns");
+          btns.append(mkBtn("Tolak","mini-btn",()=>respondRequest(r,false)),mkBtn("Terima","mini-btn",()=>respondRequest(r,true)));
+          row.append(info,btns);rs.appendChild(row);
+        });
+        wrap.appendChild(rs);
+      }
+
+      const cs=mk("div","party-section");cs.appendChild(mk("h4","","Chat party"));
+      const chat=mk("div","party-chat"),list=mk("div","party-chat-list");list.id="partyChatList";
+      const form=mk("form","chat-compose"),inp=mk("input");inp.id="partyChatInput";inp.maxLength=500;inp.placeholder="Tulis pesan...";inp.autocomplete="off";inp.value=partyDraft;
+      inp.addEventListener("input",()=>{partyDraft=inp.value;});
+      const send=mk("button","btn btn-primary","Kirim");send.type="submit";form.append(inp,send);
+      form.addEventListener("submit",async e=>{e.preventDefault();await sendPartyMessage(mine,send);});
+      chat.append(list,form);cs.appendChild(chat);wrap.appendChild(cs);
+      partyBody.replaceChildren(wrap);renderPartyChatList();
+    }
+    function renderPartyChatList(){
+      const list=document.getElementById("partyChatList");if(!list)return;
+      const mine=myParty();if(!mine)return;
+      list.replaceChildren();
+      if(!partyMessages.length)list.appendChild(mk("div","party-note","Belum ada pesan. Sapa anggota party."));
+      partyMessages.forEach(m=>{
+        const mem=partyMembers(mine).find(x=>x.player_id===m.sender_id),mineMsg=m.sender_id===currentUser?.id;
+        const item=mk("div","message"+(mineMsg?" mine":""));
+        item.append(mk("div","message-meta",(mem?memberName(mem):"Pemain")+(mem&&mem.job?" · "+mem.job+(mem.level?" · Lv. "+mem.level:""):"")+" · "+chatTime(m.created_at)),mk("div","message-text",m.body));
+        const acts=mk("div","message-actions");
+        if(!mineMsg)acts.appendChild(mkBtn("Lapor","msg-act",()=>reportMessage({id:m.id})));
+        if(mineMsg||mine.host_id===currentUser?.id||isStaff())acts.appendChild(mkBtn("Hapus","msg-act danger",()=>deletePartyMessage(m)));
+        if(acts.childNodes.length)item.appendChild(acts);
+        list.appendChild(item);
+      });
+      list.scrollTop=list.scrollHeight;
+    }
+    async function sendPartyMessage(mine,btn){
+      const inp=document.getElementById("partyChatInput"),value=inp.value.trim();if(!value)return;
+      const wait=3000-(Date.now()-lastPartyMsgAt);if(wait>0){showToast("Tunggu "+Math.ceil(wait/1000)+" detik sebelum mengirim lagi.");return;}
+      btn.disabled=true;
+      try{
+        const {data,error}=await supabaseClient.from("party_messages").insert({party_id:mine.id,sender_id:currentUser.id,body:value}).select("id,body,created_at,sender_id").single();
+        if(error)throw error;
+        lastPartyMsgAt=Date.now();inp.value="";partyDraft="";
+        if(!partyMessages.some(x=>x.id===data.id))partyMessages.push(data);
+        renderPartyChatList();
+      }catch(error){showToast("Pesan gagal dikirim: "+error.message);}
+      finally{btn.disabled=false;}
+    }
+    async function deletePartyMessage(m){
+      if(!confirm("Hapus pesan ini?"))return;
+      const {data,error}=await supabaseClient.from("party_messages").delete().eq("id",m.id).select("id");
+      if(error){showToast("Gagal menghapus: "+error.message);return;}
+      if(!data||!data.length){showToast("Pesan ini tidak bisa kamu hapus.");return;}
+      partyMessages=partyMessages.filter(x=>x.id!==m.id);renderPartyChatList();showToast("Pesan dihapus.");
+    }
+    async function respondRequest(r,accept){
+      const ok=await partyRpc("party_respond",{p_request_id:r.id,p_accept:accept},accept?"Pemain diterima.":"Permintaan ditolak.");
+      loadParty(false);return ok;
+    }
+    async function startRun(p){
+      if(!confirm("Mulai run? Setelah ini party tidak menerima anggota baru."))return;
+      await partyRpc("party_start",{p_party_id:p.id},"Run dimulai.");loadParty(false);
+    }
+    async function finishParty(p){
+      const msg=p.status==="running"?"Run selesai? Party dan chatnya akan dihapus untuk semua anggota.":"Tutup party? Party dan chatnya akan dihapus untuk semua anggota.";
+      if(!confirm(msg))return;
+      if(await partyRpc("party_finish",{p_party_id:p.id},p.status==="running"?"Run selesai. Party dihapus.":"Party ditutup.")){prevMyPartyId=null;partyTab="find";}
+      loadParty(false);
+    }
+    async function leaveParty(p){
+      if(!confirm("Keluar dari party ini?"))return;
+      const {data,error}=await supabaseClient.from("party_members").delete().eq("party_id",p.id).eq("player_id",currentUser.id).select("player_id");
+      if(error){showToast(error.message);return;}
+      if(!data||!data.length){showToast("Tidak bisa keluar dari party ini.");return;}
+      prevMyPartyId=null;partyTab="find";showToast("Kamu keluar dari party.");loadParty(false);
+    }
+    async function kickMember(p,m){
+      if(!confirm("Keluarkan "+memberName(m)+" dari party?"))return;
+      const {data,error}=await supabaseClient.from("party_members").delete().eq("party_id",p.id).eq("player_id",m.player_id).select("player_id");
+      if(error){showToast(error.message);return;}
+      if(!data||!data.length){showToast("Anggota tidak bisa dikeluarkan.");return;}
+      showToast("Anggota dikeluarkan.");loadParty(false);
+    }
+
+    /* --- Buat Party --- */
+    function renderPartyCreate(){
+      if(myParty()){
+        const e=mk("div","empty");e.append(mk("b","","Kamu sudah ada di party"),mk("p","","Keluar atau tutup party kamu dulu sebelum membuat yang baru."));
+        e.appendChild(mkBtn("Buka Party Saya","btn btn-primary",()=>{partyTab="mine";renderParty();}));
+        partyBody.replaceChildren(e);return;
+      }
+      const form=mk("form","party-form party-wrap");
+      const fld=(label,el,hint)=>{const d=mk("div","field");const l=mk("label","",label);d.append(l,el);if(hint)d.appendChild(mk("small","",hint));return d;};
+      const title=mk("input");title.maxLength=50;title.required=true;title.placeholder="Contoh: Run cepat malam";
+      const goal=mk("input");goal.maxLength=60;goal.placeholder="Contoh: Dungeon X / farming / event";
+      const stats=mk("textarea");stats.maxLength=120;stats.placeholder="Tulis sendiri, contoh: ATK 1500+, HP 20k+, DEF 800+";
+      const when=mk("input");when.type="datetime-local";
+      const slots=mk("select");for(let i=2;i<=6;i++)slots.appendChild(new Option(i+" pemain (termasuk kamu)",String(i)));slots.value="4";
+      const wanted=makeJobMulti(6),mine=makeJobPicker();
+      const notes=mk("textarea");notes.maxLength=200;notes.placeholder="Aturan, bawa item apa, voice chat, dll. (opsional)";
+      const row=mk("div","row2");row.append(fld("Jam run (opsional)",when,"Kosongkan kalau jamnya fleksibel."),fld("Jumlah slot",slots));
+      const mineBox=mk("div","field");mineBox.append(mk("label","","Job dan level kamu di run ini"),mine.el);
+      const wantBox=mk("div","field");wantBox.append(mk("label","","Job yang dicari (maks. 6)"),wanted.el);
+      const submit=mk("button","btn btn-primary","Buat party");submit.type="submit";
+      const acts=mk("div","party-actions");acts.appendChild(submit);
+      form.append(fld("Judul party",title),fld("Tujuan",goal),fld("Statistik minimum",stats,"Isi bebas sesuai kebutuhan party kamu."),row,wantBox,mineBox,fld("Catatan",notes),acts);
+      form.addEventListener("submit",async e=>{
+        e.preventDefault();
+        const err=mine.validate();if(err){showToast(err);return;}
+        let startsAt=null;if(when.value){const d=new Date(when.value);if(isNaN(d)){showToast("Jam run tidak valid.");return;}startsAt=d.toISOString();}
+        submit.disabled=true;
+        const ok=await partyRpc("party_create",{p_title:title.value.trim(),p_goal:goal.value.trim()||null,p_min_stats:stats.value.trim()||null,p_wanted_jobs:wanted.jobs,p_slots:Number(slots.value),p_starts_at:startsAt,p_notes:notes.value.trim()||null,p_job:mine.job,p_level:mine.level},"Party dibuat.");
+        submit.disabled=false;
+        if(ok){partyTab="mine";partyBody.replaceChildren();await loadParty(false);}
+      });
+      partyBody.replaceChildren(form);
+    }
+
+
+    /* ===== Guide ===== */
+    let guideData=null,guideTab="boss",guideBoss=null,guideRole=null,guideQuery="",guideOpenItem=null;
+    const guideBodyEl=document.getElementById("guideBody"),guideTabsEl=document.getElementById("guideTabs");
+    async function loadGuide(){
+      if(guideData){renderGuide();return;}
+      guideBodyEl.replaceChildren(mk("div","empty","Memuat guide..."));
+      try{
+        const client=await ensureSupabaseClient();
+        const [b,r,i,st]=await Promise.all([
+          client.from("guide_bosses").select("key,name,source,sort").order("sort"),
+          client.from("guide_rows").select("id,boss_key,sort,t,s,p,r,h,d,updated_by_name,updated_at").order("boss_key").order("sort").limit(5000),
+          client.from("guide_items").select("id,title,intro,blocks,sort").order("sort"),
+          client.from("guide_settings").select("key,value")
+        ]);
+        const err=b.error||r.error||i.error||st.error;
+        if(err)throw err;
+        const byBoss={};
+        (r.data||[]).forEach(x=>{(byBoss[x.boss_key]=byBoss[x.boss_key]||[]).push({id:x.id,sort:x.sort,by:x.updated_by_name,at:x.updated_at,t:x.t,s:x.s,p:x.p,r:x.r,h:x.h,d:x.d});});
+        const set={};(st.data||[]).forEach(x=>{set[x.key]=x.value;});
+        guideData={
+          bosses:(b.data||[]).map(x=>({key:x.key,name:x.name,source:x.source,sort:x.sort,rows:byBoss[x.key]||[]})),
+          items:{note:set.items_note||"",sources:set.items_sources||[],bossLinks:set.boss_links||{},
+            sections:(i.data||[]).map(x=>({id:x.id,title:x.title,intro:x.intro,blocks:x.blocks||[]}))}
+        };
+        renderGuide();
+      }catch(error){
+        const box=mk("div","empty");box.append(mk("b","","Guide gagal dimuat"),mk("p","","Periksa koneksi lalu coba lagi."));
+        box.appendChild(mkBtn("Coba lagi","btn btn-outline",loadGuide));guideBodyEl.replaceChildren(box);
+      }
+    }
+    function renderGuide(){
+      guideTabsEl.replaceChildren();
+      [["boss","Boss"],["items","Item & Drop"]].forEach(([k,l])=>guideTabsEl.appendChild(mkBtn(l,"guide-tab"+(guideTab===k?" active":""),()=>{guideTab=k;guideBoss=null;guideQuery="";renderGuide();})));
+      if(guideTab==="items")renderGuideItems();
+      else if(guideBoss)renderBossDetail();
+      else renderBossList();
+    }
+    function renderBossList(){
+      const wrap=mk("div","guide-wrap"),grid=mk("div","guide-boss-grid");
+      guideData.bosses.forEach(b=>{
+        const p=guidePartition(b.rows),roles=guideRoleKeys(b.rows).length;
+        const card=mkBtn("","guide-boss",()=>{guideBoss=b.key;guideRole=null;guideQuery="";renderGuide();window.scrollTo({top:0});});
+        card.append(mk("b","",b.name),mk("small","",[p.mech.length?p.mech.length+" mekanik":"",roles?roles+" role":"",p.stats.length?"stat minimum":"",p.party.length?"komposisi party":""].filter(Boolean).join(" · ")));
+        grid.appendChild(card);
+      });
+      wrap.appendChild(grid);
+      if(guideCanEdit()){const dv=mk("div","guide-dev");dv.appendChild(mkBtn("+ Tambah boss","btn btn-outline",guideAddBoss));wrap.appendChild(dv);}
+      guideBodyEl.replaceChildren(wrap);
+    }
+    /* bagi baris CSV ke bagian tampilan; tiap baris masuk tepat satu bagian */
+    function guideRoleKeys(rows){
+      const keys=[];rows.forEach(r=>{if((r.t==="role"||r.t==="deck")&&r.r&&!keys.includes(r.r))keys.push(r.r);});return keys;
+    }
+    function guidePartition(rows){
+      const roleKeys=guideRoleKeys(rows),out={party:[],stats:[],equip:[],mech:[],role:[],notes:[],gloss:[]};
+      rows.forEach(r=>{
+        if(r.t==="party"||(r.t==="note"&&r.s==="Persiapan"))out.party.push(r);
+        else if(r.t==="stats")out.stats.push(r);
+        else if(r.t==="equipment")out.equip.push(r);
+        else if(r.t==="mechanic")out.mech.push(r);
+        else if(r.t==="glossary")out.gloss.push(r);
+        else if(r.t==="role"||r.t==="deck"||(r.t==="note"&&roleKeys.includes(r.r)))out.role.push(r);
+        else out.notes.push(r);
+      });
+      return out;
+    }
+    function guideMatch(r){
+      const q=guideQuery.trim().toLowerCase();if(!q)return true;
+      return (r.h+" "+r.d+" "+r.r+" "+r.s+" "+r.p).toLowerCase().includes(q);
+    }
+    function guideRow(r,withRole){
+      const row=mk("div","guide-row"),top=mk("div","guide-row-top");
+      top.appendChild(mk("b","",r.h||r.s));
+      if(withRole&&r.r)top.appendChild(mk("span","guide-tag",r.r));
+      if(r.p)top.appendChild(mk("span","guide-tag",r.p));
+      row.append(top,mk("p","",r.d));
+      if(r.by&&r.at){const dt=new Date(r.at);row.appendChild(mk("small","guide-by","Diperbarui oleh "+r.by+(isNaN(dt)?"":", "+dt.toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}))));}
+      if(guideCanEdit()&&r.id){
+        const tools=mk("div","guide-row-tools");
+        tools.append(mkBtn("Edit","mini-btn",()=>guideEditRow(r.id)),mkBtn("Hapus","mini-btn danger",()=>guideDeleteRow(r.id)));
+        row.appendChild(tools);
+      }
+      return row;
+    }
+    /* ---- Developer: kelola isi guide (RLS hanya mengizinkan role developer) ---- */
+    const GUIDE_TYPES=[["stats","Stat minimum"],["equipment","Equipment"],["party","Party dan komposisi"],["role","Tugas role"],["deck","Skill deck role"],["mechanic","Mekanik boss"],["note","Catatan"],["glossary","Istilah"]];
+    function guideIsDev(){return authState.loggedIn&&authState.role==="developer";}
+    function guideCanEdit(){return authState.loggedIn&&(authState.role==="developer"||authState.role==="guide_editor");}
+    async function guideReload(){guideData=null;await loadGuide();}
+    function guideField(label,el){const f=mk("div","field");f.append(mk("label","",label),el);return f;}
+    function guideInput(val,max,ph){const i=mk("input");i.type="text";i.maxLength=max;i.value=val||"";if(ph)i.placeholder=ph;return i;}
+    function guideRowForm(b,row){
+      const typ=mk("select");GUIDE_TYPES.forEach(([k,l])=>{const o=mk("option","",l);o.value=k;typ.appendChild(o);});typ.value=row?row.t:"mechanic";
+      const h=guideInput(row&&row.h,120,"Judul singkat, mis. Minimum stats"),s=guideInput(row&&row.s,80,"Subjudul, mis. Tank"),
+        p=guideInput(row&&row.p,80,"Fase/wave, mis. Phase 1"),r=guideInput(row&&row.r,80,"Role, mis. Saint (wajib untuk tipe role/deck)");
+      const d=mk("textarea");d.maxLength=2000;d.rows=6;d.value=row?row.d:"";d.placeholder="Isi guide";
+      const box=mk("div","guide-form");
+      box.append(guideField("Tipe",typ),guideField("Judul",h),guideField("Subjudul",s),guideField("Fase / wave",p),guideField("Role",r),guideField("Detail",d),
+        mk("small","","Tugas per role butuh tipe role atau deck dan kolom Role terisi."));
+      const read=()=>({t:typ.value,h:h.value.trim(),s:s.value.trim(),p:p.value.trim(),r:r.value.trim(),d:d.value.trim()});
+      return {el:box,read};
+    }
+    async function guideSaveRow(b,row,v){
+      if(!v.d){showToast("Detail wajib diisi.");return false;}
+      if((v.t==="role"||v.t==="deck")&&!v.r){showToast("Isi kolom Role untuk tipe ini.");return false;}
+      const client=await ensureSupabaseClient();
+      const res=row
+        ?await client.from("guide_rows").update(v).eq("id",row.id)
+        :await client.from("guide_rows").insert(Object.assign({boss_key:b.key,sort:b.rows.reduce((m,x)=>Math.max(m,x.sort||0),-1)+1},v));
+      if(res.error){showToast("Gagal menyimpan: "+(res.error.message||"coba lagi"));return false;}
+      showToast(row?"Entri diperbarui.":"Entri ditambahkan.");await guideReload();
+    }
+    function guideAddRow(){
+      const b=guideData&&guideData.bosses.find(x=>x.key===guideBoss);if(!b||!guideCanEdit())return;
+      const f=guideRowForm(b,null);
+      openModal("Tambah entri: "+b.name,f.el,"Simpan",()=>guideSaveRow(b,null,f.read()));
+    }
+    function guideEditRow(id){
+      const b=guideData&&guideData.bosses.find(x=>x.key===guideBoss);const row=b&&b.rows.find(x=>x.id===id);if(!row||!guideCanEdit())return;
+      const f=guideRowForm(b,row);
+      openModal("Edit entri",f.el,"Simpan",()=>guideSaveRow(b,row,f.read()));
+    }
+    function guideDeleteRow(id){
+      const b=guideData&&guideData.bosses.find(x=>x.key===guideBoss);const row=b&&b.rows.find(x=>x.id===id);if(!row||!guideCanEdit())return;
+      openModal("Hapus entri?",mk("p","","\""+(row.h||row.s||"Entri")+"\" akan dihapus permanen."),"Hapus",async()=>{
+        const client=await ensureSupabaseClient();const res=await client.from("guide_rows").delete().eq("id",id);
+        if(res.error){showToast("Gagal menghapus: "+(res.error.message||"coba lagi"));return false;}
+        showToast("Entri dihapus.");await guideReload();
+      });
+    }
+    function guideAddBoss(){
+      if(!guideCanEdit())return;
+      const name=guideInput("",60,"Nama boss, mis. Satan"),src=guideInput("",120,"Sumber (opsional)");
+      const box=mk("div","guide-form");box.append(guideField("Nama boss",name),guideField("Sumber",src));
+      openModal("Tambah boss",box,"Simpan",async()=>{
+        const n=name.value.trim();if(!n){showToast("Nama boss wajib diisi.");return false;}
+        if(guideData.bosses.some(x=>x.key.toLowerCase()===n.toLowerCase())){showToast("Boss itu sudah ada.");return false;}
+        const client=await ensureSupabaseClient();
+        const res=await client.from("guide_bosses").insert({key:n,name:n,source:src.value.trim()||null,sort:guideData.bosses.reduce((m,x)=>Math.max(m,x.sort||0),-1)+1});
+        if(res.error){showToast("Gagal menyimpan: "+(res.error.message||"coba lagi"));return false;}
+        showToast("Boss ditambahkan.");await guideReload();
+      });
+    }
+    function guideDeleteBoss(){
+      const b=guideData&&guideData.bosses.find(x=>x.key===guideBoss);if(!b||!guideIsDev())return;
+      openModal("Hapus boss?",mk("p","","Boss \""+b.name+"\" dan "+b.rows.length+" entri guide-nya akan dihapus permanen."),"Hapus",async()=>{
+        const client=await ensureSupabaseClient();const res=await client.from("guide_bosses").delete().eq("key",b.key);
+        if(res.error){showToast("Gagal menghapus: "+(res.error.message||"coba lagi"));return false;}
+        showToast("Boss dihapus.");guideBoss=null;await guideReload();
+      });
+    }
+    function guideSection(title,count,open){
+      const d=mk("details","guide-sec");if(open)d.open=true;
+      const s=mk("summary","",title);s.appendChild(mk("span","",String(count)));d.appendChild(s);
+      const body=mk("div","guide-body");d.appendChild(body);return {el:d,body};
+    }
+    function renderBossDetail(){
+      const b=guideData.bosses.find(x=>x.key===guideBoss);if(!b){guideBoss=null;renderGuide();return;}
+      const wrap=mk("div","guide-wrap"),head=mk("div","guide-head");
+      head.append(mkBtn("← Semua boss","btn btn-outline",()=>{guideBoss=null;guideQuery="";renderGuide();}),mk("h2","",b.name));
+      wrap.appendChild(head);
+      if(b.source)wrap.appendChild(mk("p","guide-src","Sumber: "+b.source));
+      const link=guideData.items.bossLinks[b.key];
+      if(link)wrap.appendChild(mkBtn("Lihat drop dan item terkait","btn btn-outline",()=>{guideTab="items";guideBoss=null;guideOpenItem=link;renderGuide();}));
+      if(guideCanEdit()){const dv=mk("div","guide-dev");dv.appendChild(mkBtn("+ Tambah entri","btn btn-outline",guideAddRow));if(guideIsDev())dv.appendChild(mkBtn("Hapus boss","btn btn-outline",guideDeleteBoss));wrap.appendChild(dv);}
+      const search=mk("input","guide-search");search.type="search";search.placeholder="Cari di guide "+b.name+" (skill, serangan, role)";search.value=guideQuery;search.maxLength=60;search.style.marginTop="12px";
+      const secs=mk("div");
+      const draw=(keepOpen)=>{
+        const prev=new Set(keepOpen?[...secs.querySelectorAll("details[open]")].map(d=>d.dataset.t):[]);
+        secs.replaceChildren();
+        const p=guidePartition(b.rows),searching=guideQuery.trim()!=="";let shown=0;
+        const sec=(title,count,defOpen)=>{const s=guideSection(title,count,searching||(keepOpen?prev.has(title):defOpen));s.el.dataset.t=title;return s;};
+        const addPlain=(title,rows,defOpen)=>{
+          const f=rows.filter(guideMatch);if(!f.length)return;shown+=f.length;
+          const s=sec(title,f.length,defOpen);f.forEach(r=>s.body.appendChild(guideRow(r,true)));secs.appendChild(s.el);
+        };
+        addPlain("Party dan persiapan",p.party,true);
+        addPlain("Stat minimum",p.stats,true);
+        addPlain("Equipment",p.equip,false);
+        const mech=p.mech.filter(guideMatch);
+        if(mech.length){
+          shown+=mech.length;const s=sec("Mekanik boss",mech.length,false);let last=null;
+          mech.forEach(r=>{const ph=r.p||"Umum";if(ph!==last){s.body.appendChild(mk("div","guide-phase",ph));last=ph;}
+            s.body.appendChild(guideRow(Object.assign({},r,{p:""}),true));});
+          secs.appendChild(s.el);
+        }
+        const roleKeys=guideRoleKeys(b.rows);
+        if(roleKeys.length){
+          if(!guideRole||!roleKeys.includes(guideRole))guideRole=roleKeys[0];
+          const pool=p.role.filter(r=>searching?guideMatch(r):r.r===guideRole);
+          if(pool.length||!searching){
+            const s=sec("Tugas per role",pool.length,false);
+            if(!searching){
+              const chips=mk("div","guide-roles");
+              roleKeys.forEach(k=>chips.appendChild(mkBtn(k,"guide-role"+(k===guideRole?" active":""),()=>{guideRole=k;draw(true);})));
+              s.body.appendChild(chips);
+            }
+            const decks=pool.filter(r=>r.t==="deck"||/deck$/i.test(r.s)),rest=pool.filter(r=>!decks.includes(r));
+            [...decks,...rest].forEach(r=>s.body.appendChild(guideRow(r,searching)));
+            shown+=pool.length;secs.appendChild(s.el);
+          }
+        }
+        addPlain("Catatan",p.notes,false);
+        addPlain("Istilah",p.gloss,false);
+        if(!shown)secs.appendChild(mk("div","empty","Tidak ada hasil untuk pencarian ini."));
+      };
+      search.addEventListener("input",()=>{guideQuery=search.value;draw(false);});
+      wrap.append(search,secs);guideBodyEl.replaceChildren(wrap);draw(false);
+    }
+    function renderGuideItems(){
+      const it=guideData.items,wrap=mk("div","guide-wrap");
+      wrap.appendChild(mk("div","guide-note",it.note));
+      it.sections.forEach(sec=>{
+        const s=guideSection(sec.title,"",guideOpenItem===sec.id);s.el.id="guide-item-"+sec.id;
+        if(sec.intro)s.body.appendChild(mk("p","guide-note",sec.intro));
+        sec.blocks.forEach(bl=>{
+          if(bl.type==="text")s.body.appendChild(mk("p","guide-row",bl.text));
+          else if(bl.type==="heading")s.body.appendChild(mk("div","guide-h",bl.text));
+          else if(bl.type==="list"){const ul=mk("ul","guide-list");bl.items.forEach(t=>ul.appendChild(mk("li","",t)));s.body.appendChild(ul);}
+          else if(bl.type==="table"){
+            const w=mk("div","guide-table-wrap"),t=mk("table"),thead=mk("thead"),tr=mk("tr");
+            bl.cols.forEach(c=>tr.appendChild(mk("th","",c)));thead.appendChild(tr);t.appendChild(thead);
+            const tb=mk("tbody");bl.rows.forEach(r=>{const x=mk("tr");r.forEach(c=>x.appendChild(mk("td","",c)));tb.appendChild(x);});
+            t.appendChild(tb);w.appendChild(t);s.body.appendChild(w);
+          }
+        });
+        wrap.appendChild(s.el);
+      });
+      const src=mk("div","guide-links");src.appendChild(mk("span","","Sumber:"));
+      it.sources.forEach(x=>{const a=mk("a","",x.title);a.href=x.url;a.target="_blank";a.rel="noopener noreferrer";src.appendChild(a);});
+      wrap.appendChild(src);guideBodyEl.replaceChildren(wrap);
+      if(guideOpenItem){const el=document.getElementById("guide-item-"+guideOpenItem);guideOpenItem=null;if(el)setTimeout(()=>el.scrollIntoView({block:"start"}),30);}
+    }
+
+    /* ===== Home: pilihan game ===== */
+    const GAMES=[
+      {key:"alchemia",name:"Alchemia Story",icon:"⚗",on:true,desc:"Guide, party finder, dan chat komunitas.",tools:[["guide","📖","Guide","Boss, item, drop, dan rune."],["party","⚔","Party Finder","Cari atau buat party run."],["global-chat","💬","Global Chat","Ngobrol dengan pemain lain."]]},
+      {key:"minecraft",name:"Minecraft",icon:"⛏",desc:"Dalam rancangan."},
+      {key:"roblox",name:"Roblox",icon:"▣",desc:"Dalam rancangan."},
+      {key:"mh",name:"Monster Hunter",icon:"⚔",desc:"Dalam rancangan."}
+    ];
+    function openGame(key){
+      const g=GAMES.find(x=>x.key===key);if(!g||!g.on)return;
+      const body=document.getElementById("gameBody"),hub=mk("div","game-hub");
+      hub.appendChild(mkBtn("← Kembali ke Home","btn btn-outline",()=>navigate("home")));
+      hub.appendChild(mk("h1","",g.name));
+      if(g.on){
+        hub.appendChild(mk("p","guide-note",g.desc));
+        g.tools.forEach(([pg,ic,t,d])=>{
+          const b=mk("button","home-feature-item");b.type="button";
+          const i=mk("span","home-feature-icon",ic),w=mk("div"),bb=mk("b","",t),pp=mk("p","",d);w.append(bb,pp);
+          b.append(i,w,mk("span","home-feature-status","Buka"));b.addEventListener("click",()=>navigate(pg));hub.appendChild(b);
+        });
+      }
+      body.replaceChildren(hub);navigate("game");
+    }
+    (function renderHomeGames(){
+      const box=document.getElementById("homeGames");if(!box)return;
+      GAMES.forEach(g=>{
+        const b=mk(g.on?"button":"div","home-game"+(g.on?" on":" soon"));if(g.on)b.type="button";
+        b.append(mk("span","gi",g.icon),mk("b","",g.name),mk("small","",g.desc),mk("span","home-feature-status",g.on?"Tersedia":"Next update"));
+        if(g.on)b.addEventListener("click",()=>openGame(g.key));box.appendChild(b);
+      });
+    })();
+
+    renderJobChoices();
+    renderChat();
+    renderProfile();
+    restoreAuthSession();
+
+
+  
