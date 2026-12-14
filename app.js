@@ -1,4 +1,4 @@
-/* Alcait - app.js (v0.27) */
+/* Alcait - app.js (v0.28) */
 const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4Jqyd3j7AUAMDpXAxDrezw_i9cRFhEl";
     let supabaseClient = null;
@@ -1769,5 +1769,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     renderProfile();
     restoreAuthSession();
 
-
-  
+/* ---- PWA: service worker + tombol pasang ---- */
+if("serviceWorker" in navigator&&location.protocol==="https:"){
+  window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{});});
+}
