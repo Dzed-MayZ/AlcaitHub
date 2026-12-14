@@ -648,3 +648,12 @@ button{ -webkit-tap-highlight-color:transparent }
 .chat-bar-x{border:0;background:transparent;font-size:14px;cursor:pointer;color:var(--muted);padding:2px 6px;flex:none}
 .attach-btn{flex:none;width:42px;border:1px solid var(--line);background:#fff;border-radius:11px;font-size:22px;line-height:1;color:var(--accent);cursor:pointer}
 .attach-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ---- v0.27: ikon dari folder Assets ---- */
+.brand-mark.has-img,.home-brand-mark.has-img{background:none!important;border:0!important;box-shadow:none!important;padding:0;overflow:hidden}
+.brand-mark.has-img img,.home-brand-mark.has-img img{width:100%;height:100%;object-fit:cover;display:block}
+.home-game .gi.has-img{background:none!important;width:48px;height:48px;padding:0;overflow:hidden;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.home-game .gi.has-img img{width:100%;height:100%;object-fit:cover;display:block}
+.game-head{display:flex;align-items:center;gap:12px;margin:6px 0 4px}.game-head h1{margin:0}
+.game-head .gi{flex:none;width:52px;height:52px;border-radius:13px;overflow:hidden;display:grid;place-items:center}
+.game-head .gi img{width:100%;height:100%;object-fit:cover;display:block}

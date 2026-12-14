@@ -1,4 +1,4 @@
-/* Alcait - app.js (v0.26) */
+/* Alcait - app.js (v0.27) */
 const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4Jqyd3j7AUAMDpXAxDrezw_i9cRFhEl";
     let supabaseClient = null;
@@ -1730,16 +1730,21 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
 
     /* ===== Home: pilihan game ===== */
     const GAMES=[
-      {key:"alchemia",name:"Alchemia Story",icon:"⚗",on:true,desc:"Guide, party finder, dan chat komunitas.",tools:[["guide","📖","Guide","Boss, item, drop, dan rune."],["party","⚔","Party Finder","Cari atau buat party run."],["global-chat","💬","Global Chat","Ngobrol dengan pemain lain."]]},
-      {key:"minecraft",name:"Minecraft",icon:"⛏",desc:"Dalam rancangan."},
-      {key:"roblox",name:"Roblox",icon:"▣",desc:"Dalam rancangan."},
-      {key:"mh",name:"Monster Hunter",icon:"⚔",desc:"Dalam rancangan."}
+      {key:"alchemia",name:"Alchemia Story",icon:"⚗",img:"alchemia-story-web-icon",on:true,desc:"Guide, party finder, dan chat komunitas.",tools:[["guide","📖","Guide","Boss, item, drop, dan rune."],["party","⚔","Party Finder","Cari atau buat party run."],["global-chat","💬","Global Chat","Ngobrol dengan pemain lain."]]},
+      {key:"minecraft",name:"Minecraft",icon:"⛏",img:"minecraft-web-icon",desc:"Dalam rancangan."},
+      {key:"roblox",name:"Roblox",icon:"▣",img:"roblox-web-icon",desc:"Dalam rancangan."},
+      {key:"mh",name:"Monster Hunter",icon:"⚔",img:"monster-hunter-web-icon",desc:"Dalam rancangan."}
     ];
+    function gameIcon(g){
+      const s=mk("span","gi",g.icon);
+      if(g.img){const im=document.createElement("img");im.src="Assets/"+g.img+".webp";im.alt="";im.width=44;im.height=44;im.addEventListener("load",()=>{s.textContent="";s.classList.add("has-img");s.appendChild(im);});}
+      return s;
+    }
     function openGame(key){
       const g=GAMES.find(x=>x.key===key);if(!g||!g.on)return;
       const body=document.getElementById("gameBody"),hub=mk("div","game-hub");
       hub.appendChild(mkBtn("← Kembali ke Home","btn btn-outline",()=>navigate("home")));
-      hub.appendChild(mk("h1","",g.name));
+      {const hd=mk("div","game-head");hd.append(gameIcon(g),mk("h1","",g.name));hub.appendChild(hd);}
       if(g.on){
         hub.appendChild(mk("p","guide-note",g.desc));
         g.tools.forEach(([pg,ic,t,d])=>{
@@ -1754,7 +1759,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       const box=document.getElementById("homeGames");if(!box)return;
       GAMES.forEach(g=>{
         const b=mk(g.on?"button":"div","home-game"+(g.on?" on":" soon"));if(g.on)b.type="button";
-        b.append(mk("span","gi",g.icon),mk("b","",g.name),mk("small","",g.desc),mk("span","home-feature-status",g.on?"Tersedia":"Next update"));
+        b.append(gameIcon(g),mk("b","",g.name),mk("small","",g.desc),mk("span","home-feature-status",g.on?"Tersedia":"Next update"));
         if(g.on)b.addEventListener("click",()=>openGame(g.key));box.appendChild(b);
       });
     })();
