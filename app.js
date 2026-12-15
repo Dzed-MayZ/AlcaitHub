@@ -1,4 +1,4 @@
-/* Alcait - app.js (v0.30) */
+/* Alcait - app.js (v0.31) */
 const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4Jqyd3j7AUAMDpXAxDrezw_i9cRFhEl";
     let supabaseClient = null;
@@ -1647,18 +1647,19 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
 
 
     /* ===== Guide ===== */
-    let guideData=null,guideTab="boss",guideBoss=null,guideRole=null,guideQuery="",guideOpenItem=null;
+    let guideData=null,guideTab="boss",guideBoss=null,guideRole=null,guideQuery="",guideOpenItem=null,guideItemQuery="";
     const guideBodyEl=document.getElementById("guideBody"),guideTabsEl=document.getElementById("guideTabs");
     async function loadGuide(){
       if(guideData){renderGuide();return;}
       guideBodyEl.replaceChildren(skeletonBlock(4));
       try{
         const client=await ensureSupabaseClient();
-        const [b,r,i,st]=await Promise.all([
+        const [b,r,i,st,dr]=await Promise.all([
           client.from("guide_bosses").select("key,name,source,sort").order("sort"),
           client.from("guide_rows").select("id,boss_key,sort,t,s,p,r,h,d,updated_by_name,updated_at").order("boss_key").order("sort").limit(5000),
           client.from("guide_items").select("id,title,intro,blocks,sort").order("sort"),
-          client.from("guide_settings").select("key,value")
+          client.from("guide_settings").select("key,value"),
+          client.from("guide_drops").select("id,boss_name,boss_key,grp,tier,item_en,item_jp,category,rate,qty,note,sort").order("sort").limit(3000)
         ]);
         const err=b.error||r.error||i.error||st.error;
         if(err)throw err;
@@ -1666,6 +1667,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         (r.data||[]).forEach(x=>{(byBoss[x.boss_key]=byBoss[x.boss_key]||[]).push({id:x.id,sort:x.sort,by:x.updated_by_name,at:x.updated_at,t:x.t,s:x.s,p:x.p,r:x.r,h:x.h,d:x.d});});
         const set={};(st.data||[]).forEach(x=>{set[x.key]=x.value;});
         guideData={
+          drops:(dr&&dr.data)||[],
           bosses:(b.data||[]).map(x=>({key:x.key,name:x.name,source:x.source,sort:x.sort,rows:byBoss[x.key]||[]})),
           items:{note:set.items_note||"",sources:set.items_sources||[],bossLinks:set.boss_links||{},
             sections:(i.data||[]).map(x=>({id:x.id,title:x.title,intro:x.intro,blocks:x.blocks||[]}))}
@@ -1822,6 +1824,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
           const f=rows.filter(guideMatch);if(!f.length)return;shown+=f.length;
           const s=sec(title,f.length,defOpen);f.forEach(r=>s.body.appendChild(guideRow(r,true)));secs.appendChild(s.el);
         };
+        guideDropSection(b,sec,searching,secs,()=>{shown++;});
         addPlain("Party dan persiapan",p.party,true);
         addPlain("Stat minimum",p.stats,true);
         addPlain("Equipment",p.equip,false);
@@ -1856,8 +1859,14 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       wrap.append(search,secs);guideBodyEl.replaceChildren(wrap);draw(false);
     }
     function renderGuideItems(){
-      const it=guideData.items,wrap=mk("div","guide-wrap");
+      const it=guideData.items,top=mk("div","guide-wrap");let wrap=top;
       wrap.appendChild(mk("div","guide-note",it.note));
+      const sbox=mk("input","guide-search");sbox.type="search";sbox.placeholder="Cari item (Inggris atau Jepang), mis. Magic Coin, Earrings, 魄片";sbox.maxLength=60;sbox.value=guideItemQuery;
+      const sres=mk("div","guide-sres"),rest=mk("div");
+      const sdraw=()=>{guideItemQuery=sbox.value;const q=guideItemQuery.trim();sres.replaceChildren();rest.hidden=q!=="";if(q)sres.appendChild(guideItemResults(q));};
+      sbox.addEventListener("input",sdraw);top.append(sbox,sres,rest);
+      wrap=rest;
+      wrap.appendChild(guideAllDrops());
       it.sections.forEach(sec=>{
         const s=guideSection(sec.title,"",guideOpenItem===sec.id);s.el.id="guide-item-"+sec.id;
         if(sec.intro)s.body.appendChild(mk("p","guide-note",sec.intro));
@@ -1876,8 +1885,69 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       });
       const src=mk("div","guide-links");src.appendChild(mk("span","","Sumber:"));
       it.sources.forEach(x=>{const a=mk("a","",x.title);a.href=x.url;a.target="_blank";a.rel="noopener noreferrer";src.appendChild(a);});
-      wrap.appendChild(src);guideBodyEl.replaceChildren(wrap);
+      wrap.appendChild(src);guideBodyEl.replaceChildren(top);sdraw();
       if(guideOpenItem){const el=document.getElementById("guide-item-"+guideOpenItem);guideOpenItem=null;if(el)setTimeout(()=>el.scrollIntoView({block:"start"}),30);}
+    }
+
+    /* ===== v0.31: drop item ===== */
+    const DROP_RATE={fixed:["Tetap",0],high:["Tinggi",1],medium:["Sedang",2],low:["Rendah",3],rare:["Langka",4]};
+    const DROP_CAT={coin:"Koin",material:"Bahan",piercing:"Piercing",weapon:"Senjata",spirit:"Pecahan roh",crystal:"Kristal",box:"Box",rune:"Rune"};
+    const DROP_TIERS=["Beginner","Intermediate","Advanced","Super"];
+    function dropsOf(b){return guideData.drops.filter(d=>d.boss_key?d.boss_key===b.key:d.boss_name===b.name);}
+    function dropRow(d,showBoss){
+      const row=mk("div","drop-row"),main=mk("div","drop-main");
+      main.appendChild(mk("b","",d.item_en));
+      if(d.item_jp)main.appendChild(mk("small","",d.item_jp));
+      const meta=mk("div","drop-meta");
+      const rt=DROP_RATE[d.rate]||[d.rate,9];
+      meta.appendChild(mk("span","drop-rate r-"+d.rate,rt[0]));
+      if(d.qty)meta.appendChild(mk("span","guide-tag",d.qty));
+      if(DROP_CAT[d.category])meta.appendChild(mk("span","guide-tag",DROP_CAT[d.category]));
+      if(showBoss)meta.appendChild(mk("span","guide-tag",d.boss_name+(d.tier?" · "+d.tier:"")));
+      else if(d.tier)meta.appendChild(mk("span","guide-tag",d.tier));
+      row.append(main,meta);
+      if(d.note)row.appendChild(mk("small","drop-note",d.note));
+      return row;
+    }
+    function dropBlock(list,showBoss){
+      const box=mk("div","drop-list");
+      const sorted=list.slice().sort((x,y)=>{const ti=DROP_TIERS.indexOf(x.tier),tj=DROP_TIERS.indexOf(y.tier);return (ti-tj)||((DROP_RATE[x.rate]||[0,9])[1]-(DROP_RATE[y.rate]||[0,9])[1])||(x.sort-y.sort);});
+      let last=null;
+      sorted.forEach(d=>{if(!showBoss&&d.tier!==last){if(d.tier)box.appendChild(mk("div","guide-phase",d.tier));last=d.tier;}box.appendChild(dropRow(d,showBoss));});
+      return box;
+    }
+    function guideDropSection(b,sec,searching,secs,count){
+      const all=dropsOf(b);if(!all.length)return;
+      const q=guideQuery.trim().toLowerCase();
+      const list=q?all.filter(d=>(d.item_en+" "+d.item_jp+" "+d.note+" "+d.tier).toLowerCase().includes(q)):all;
+      if(!list.length)return;count();
+      const s=sec("Drop item",list.length,true);
+      s.body.appendChild(mk("p","guide-note","Nama item = terjemahan tidak resmi. Peluang: Tetap > Tinggi > Sedang > Rendah > Langka."));
+      s.body.appendChild(dropBlock(list,false));secs.appendChild(s.el);
+    }
+    function guideItemResults(q){
+      const box=mk("div"),ql=q.toLowerCase();
+      const hits=guideData.drops.filter(d=>(d.item_en+" "+d.item_jp+" "+d.boss_name+" "+d.category+" "+(DROP_CAT[d.category]||"")).toLowerCase().includes(ql));
+      if(!hits.length){box.appendChild(mk("div","empty","Item tidak ditemukan. Coba nama Inggris atau Jepang."));return box;}
+      const byItem={};hits.forEach(d=>{(byItem[d.item_en]=byItem[d.item_en]||[]).push(d);});
+      box.appendChild(mk("p","guide-note",hits.length+" drop dari "+Object.keys(byItem).length+" item"));
+      Object.keys(byItem).sort().slice(0,40).forEach(name=>{
+        const g=byItem[name],card=mk("div","drop-item");
+        card.appendChild(mk("b","",name));if(g[0].item_jp)card.appendChild(mk("small","",g[0].item_jp));
+        const ul=mk("div","drop-from");
+        g.forEach(d=>{const r=mk("div","drop-line");r.append(mk("span","",d.boss_name+(d.tier?" · "+d.tier:"")),mk("span","drop-rate r-"+d.rate,((DROP_RATE[d.rate]||[d.rate])[0])+(d.qty?" "+d.qty:"")));ul.appendChild(r);});
+        card.appendChild(ul);box.appendChild(card);
+      });
+      return box;
+    }
+    function guideAllDrops(){
+      const names=[];guideData.drops.forEach(d=>{if(!names.includes(d.boss_name))names.push(d.boss_name);});
+      const wrap=mk("div");wrap.appendChild(mk("div","guide-h","Drop per boss"));
+      names.forEach(n=>{
+        const list=guideData.drops.filter(d=>d.boss_name===n);
+        const s=guideSection(n,list.length,false);s.body.appendChild(dropBlock(list,false));wrap.appendChild(s.el);
+      });
+      return wrap;
     }
 
     /* ===== Home: pilihan game ===== */

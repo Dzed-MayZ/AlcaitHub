@@ -756,3 +756,17 @@ button{ -webkit-tap-highlight-color:transparent }
 
 /* skala huruf kecil seragam */
 .home-feature-item p,.party-facts,.notif-item,.msg-quote{font-size:12px}
+
+/* v0.31: drop item */
+.drop-list{display:grid;gap:8px}
+.drop-row,.drop-item{border:1px solid var(--line,rgba(128,128,128,.25));border-radius:12px;padding:10px 12px;display:grid;gap:6px;background:var(--card,transparent)}
+.drop-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.drop-main b,.drop-item b{overflow-wrap:anywhere}
+.drop-main small,.drop-item>small,.drop-note{opacity:.7;font-size:12px}
+.drop-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.drop-rate{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(128,128,128,.18)}
+.drop-rate.r-fixed{background:rgba(46,160,90,.22)}.drop-rate.r-high{background:rgba(60,130,220,.22)}
+.drop-rate.r-medium{background:rgba(220,170,40,.22)}.drop-rate.r-low{background:rgba(230,120,50,.22)}.drop-rate.r-rare{background:rgba(200,70,90,.24)}
+.drop-from{display:grid;gap:4px}
+.drop-line{display:flex;justify-content:space-between;gap:8px;font-size:13px;flex-wrap:wrap}
+.guide-sres{margin-top:10px;display:grid;gap:8px}
