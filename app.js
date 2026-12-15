@@ -1,4 +1,4 @@
-/* Alcait - app.js (v0.28) */
+/* Alcait - app.js (v0.29) */
 const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4Jqyd3j7AUAMDpXAxDrezw_i9cRFhEl";
     let supabaseClient = null;
@@ -105,7 +105,9 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
           if(partyChatIsOpen())markChatRead("party");else setUnreadDot("party",true);
         })
         .on("postgres_changes",{event:"*",schema:"public",table:"party_members",filter:"player_id=eq."+currentUser.id},()=>refreshPartyUnread().catch(()=>{}))
+        .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+currentUser.id},payload=>onNewNotif(payload.new).catch(()=>{}))
         .subscribe();
+      loadNotifications().catch(()=>{});
       try{
         const {count,error}=await client.from("global_chat_messages").select("id",{count:"exact",head:true})
           .gt("expires_at",new Date().toISOString()).gt("created_at",getReadTimestamp("global")).neq("sender_id",currentUser.id);
@@ -118,7 +120,127 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       if(unreadNotificationChannel&&supabaseClient)supabaseClient.removeChannel(unreadNotificationChannel);
       unreadNotificationChannel=null;unreadNotificationUserId=null;unreadPartyIds.clear();
       setUnreadDot("global",false);setUnreadDot("party",false);
+      notifs=[];renderNotifBadge();renderNotifPanel();
+      const nb=document.getElementById("notifBtn"),np=document.getElementById("notifPanel");if(nb)nb.hidden=true;if(np)np.hidden=true;
     }
+
+    /* ---- Notifikasi (tag, reply, panggilan party) ---- */
+    let notifs=[];
+    const NOTIF_SELECT="id,type,actor_id,ref_id,body,created_at,read_at,actor:profiles!notifications_actor_id_fkey(ingame_name)";
+    function notifUnreadCount(){return notifs.filter(n=>!n.read_at).length;}
+    function renderNotifBadge(){
+      const c=document.getElementById("notifCount");if(!c)return;
+      const n=notifUnreadCount();c.hidden=!n;c.textContent=n>9?"9+":String(n);
+    }
+    function notifParts(n){
+      const who=(n.actor&&n.actor.ingame_name)||"Seseorang";
+      if(n.type==="tag")return [who,"menandai kamu di Global Chat"];
+      if(n.type==="reply")return [who,"membalas pesanmu di Global Chat"];
+      return [who,"memanggil kamu ke party/run"];
+    }
+    function timeAgo(v){
+      const s=Math.max(0,Math.round((Date.now()-new Date(v).getTime())/1000));
+      if(s<60)return "baru saja";if(s<3600)return Math.floor(s/60)+" mnt lalu";
+      if(s<86400)return Math.floor(s/3600)+" jam lalu";return Math.floor(s/86400)+" hari lalu";
+    }
+    function renderNotifPanel(){
+      const list=document.getElementById("notifList");if(!list)return;
+      list.replaceChildren();
+      renderNotifBadge();
+      if(!notifs.length){list.appendChild(mk("div","party-note","Belum ada notifikasi."));return;}
+      notifs.forEach(n=>{
+        const [who,what]=notifParts(n);
+        const row=document.createElement("button");row.type="button";row.className="notif-item"+(n.read_at?"":" unread");
+        const top=mk("div","notif-top");top.append(mk("b","",who),document.createTextNode(" "+what));
+        row.appendChild(top);
+        if(n.body)row.appendChild(mk("div","notif-body",n.type==="party_ping"?"Party: "+n.body:n.body));
+        row.appendChild(mk("small","",timeAgo(n.created_at)));
+        row.addEventListener("click",()=>openNotif(n));
+        list.appendChild(row);
+      });
+    }
+    async function loadNotifications(){
+      if(!currentUser||!supabaseClient)return;
+      const {data,error}=await supabaseClient.from("notifications").select(NOTIF_SELECT).order("created_at",{ascending:false}).limit(40);
+      if(error)throw error;
+      notifs=data||[];
+      const nb=document.getElementById("notifBtn");if(nb)nb.hidden=false;
+      renderNotifPanel();
+      refreshPushButton();
+    }
+    async function markNotifsRead(ids){
+      const now=new Date().toISOString();
+      notifs.forEach(n=>{if(ids.includes(n.id))n.read_at=now;});renderNotifPanel();
+      const {error}=await supabaseClient.from("notifications").update({read_at:now}).in("id",ids).is("read_at",null);
+      if(error)console.warn("Gagal menandai notifikasi:",error.message);
+    }
+    function openNotif(n){
+      if(!n.read_at)markNotifsRead([n.id]);
+      document.getElementById("notifPanel").hidden=true;
+      if(n.type==="party_ping"){partyTab="mine";navigate("party");}else navigate("global-chat");
+    }
+    async function onNewNotif(row){
+      if(!row||notifs.some(n=>n.id===row.id))return;
+      const {data}=await supabaseClient.from("notifications").select(NOTIF_SELECT).eq("id",row.id).maybeSingle();
+      const n=data||row;notifs.unshift(n);renderNotifPanel();
+      const [who,what]=notifParts(n);
+      showToast("🔔 "+who+" "+what);
+      if("Notification" in window&&Notification.permission==="granted"&&document.hidden){
+        try{const reg=await navigator.serviceWorker.ready;reg.showNotification("AlcaitHub",{body:who+" "+what,icon:"Assets/alcaithub-mark-192.png",tag:"alcait-"+n.type,data:{type:n.type}});}catch(e){}
+      }
+    }
+    /* ---- Web Push: notifikasi saat aplikasi tertutup ---- */
+    const pushSupported=()=>("serviceWorker" in navigator)&&("PushManager" in window)&&("Notification" in window);
+    function b64ToBytes(b64){
+      const pad="=".repeat((4-b64.length%4)%4),raw=atob((b64+pad).replace(/-/g,"+").replace(/_/g,"/"));
+      return Uint8Array.from(raw,c=>c.charCodeAt(0));
+    }
+    async function pushSubscribeThisDevice(){
+      const reg=await navigator.serviceWorker.ready;
+      let sub=await reg.pushManager.getSubscription();
+      if(!sub){
+        const res=await fetch(SUPABASE_URL+"/functions/v1/alcait-push");
+        const {publicKey}=await res.json();
+        if(!publicKey)throw new Error("Kunci push tidak tersedia");
+        sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(publicKey)});
+      }
+      const j=sub.toJSON();
+      const {error}=await supabaseClient.rpc("push_subscribe",{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});
+      if(error)throw error;
+      return true;
+    }
+    async function pushUnsubscribeThisDevice(){
+      try{
+        if(!pushSupported())return;
+        const reg=await navigator.serviceWorker.getRegistration();
+        const sub=reg&&await reg.pushManager.getSubscription();
+        if(sub)await supabaseClient.rpc("push_unsubscribe",{p_endpoint:sub.endpoint});
+      }catch(e){}
+    }
+    async function refreshPushButton(){
+      const dv=document.getElementById("notifDevice");if(!dv)return;
+      if(!pushSupported()){dv.hidden=true;return;}
+      if(Notification.permission==="granted"){
+        try{await pushSubscribeThisDevice();dv.hidden=true;}catch(e){dv.hidden=false;}
+      }else dv.hidden=Notification.permission==="denied";
+    }
+    (function setupNotifUi(){
+      const btn=document.getElementById("notifBtn"),panel=document.getElementById("notifPanel");
+      if(!btn||!panel)return;
+      btn.addEventListener("click",e=>{e.stopPropagation();panel.hidden=!panel.hidden;if(!panel.hidden)loadNotifications().catch(()=>{});});
+      document.addEventListener("click",e=>{if(!panel.hidden&&!panel.contains(e.target)&&e.target!==btn)panel.hidden=true;});
+      document.addEventListener("keydown",e=>{if(e.key==="Escape")panel.hidden=true;});
+      document.getElementById("notifReadAll").addEventListener("click",()=>{const ids=notifs.filter(n=>!n.read_at).map(n=>n.id);if(ids.length)markNotifsRead(ids);});
+      document.getElementById("notifDevice").addEventListener("click",async()=>{
+        try{
+          const r=await Notification.requestPermission();
+          if(r!=="granted"){showToast("Izin notifikasi ditolak. Aktifkan lewat pengaturan situs di browser.");refreshPushButton();return;}
+          await pushSubscribeThisDevice();
+          showToast("Notifikasi aktif. Tetap masuk walau aplikasi ditutup.");
+        }catch(e){showToast("Gagal mengaktifkan notifikasi: "+(e.message||e));}
+        refreshPushButton();
+      });
+    })();
 
     function showToast(message){
       toast.textContent = message;
@@ -247,6 +369,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     document.getElementById("registerInfoBtn").addEventListener("click",()=>setAuthMode("register"));
     document.getElementById("registerBackBtn").addEventListener("click",function(event){event.preventDefault();window.alcaitHandleAuthBack();});
     document.getElementById("accountLogoutBtn").addEventListener("click",async()=>{
+      await pushUnsubscribeThisDevice();
       const {error}=await supabaseClient.auth.signOut();
       if(error){showToast(error.message);return;}
       stopChatRealtime();stopUnreadNotifications();resetPartyState();document.body.classList.remove("chat-page-active");
@@ -1358,6 +1481,10 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         if(mine.status!=="running")acts.appendChild(mkBtn("Mulai run","btn btn-outline",()=>startRun(mine)));
         acts.appendChild(mkBtn(mine.status==="running"?"Run selesai":"Tutup party","btn btn-primary",()=>finishParty(mine)));
       }else acts.appendChild(mkBtn("Keluar party","btn btn-outline",()=>leaveParty(mine)));
+      if(partyMembers(mine).length>1){
+        const bell=mkBtn("🔔 Panggil anggota","btn btn-outline party-bell",()=>pingParty(mine,bell));
+        bell.title="Kirim notifikasi ke semua anggota party";acts.appendChild(bell);
+      }
       card.appendChild(acts);wrap.appendChild(card);
 
       const ms=mk("div","party-section");ms.appendChild(mk("h4","","Anggota"));
@@ -1429,6 +1556,15 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       if(error){showToast("Gagal menghapus: "+error.message);return;}
       if(!data||!data.length){showToast("Pesan ini tidak bisa kamu hapus.");return;}
       partyMessages=partyMessages.filter(x=>x.id!==m.id);renderPartyChatList();showToast("Pesan dihapus.");
+    }
+    async function pingParty(p,btn){
+      btn.disabled=true;
+      try{
+        const {data,error}=await supabaseClient.rpc("party_ping",{p_party_id:p.id});
+        if(error)showToast(error.message||"Gagal mengirim notifikasi.");
+        else showToast("Notifikasi dikirim ke "+(data||0)+" anggota.");
+      }catch(e){showToast("Gagal mengirim notifikasi.");}
+      setTimeout(()=>{btn.disabled=false;},3000);
     }
     async function respondRequest(r,accept){
       const ok=await partyRpc("party_respond",{p_request_id:r.id,p_accept:accept},accept?"Pemain diterima.":"Permintaan ditolak.");
