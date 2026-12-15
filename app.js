@@ -1,4 +1,4 @@
-/* Alcait - app.js (v0.37) */
+/* Alcait - app.js (v0.38) */
 const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4Jqyd3j7AUAMDpXAxDrezw_i9cRFhEl";
     let supabaseClient = null;
@@ -1744,6 +1744,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         const p=guidePartition(b.rows),roles=guideRoleKeys(b.rows).length;
         const card=mkBtn("","guide-boss",()=>{guideBoss=b.key;guideRole=null;guideQuery="";renderGuide();window.scrollTo({top:0});});
         const info=b.virtual?[b.dropCount+" drop","guide belum diisi"]:[p.mech.length?p.mech.length+" mekanik":"",roles?roles+" role":"",p.stats.length?"stat minimum":"",p.party.length?"komposisi party":""];
+        {const im=bossImgEl(b.name,true,"guide-boss-img");if(im)card.appendChild(im);}
         card.append(mk("b","",b.name),mk("small","",info.filter(Boolean).join(" · ")));
         grid.appendChild(card);
       });
@@ -1871,6 +1872,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       const wrap=mk("div","guide-wrap"),head=mk("div","guide-head");
       head.append(mkBtn("← Semua boss","btn btn-outline",()=>{guideBoss=null;guideQuery="";renderGuide();}),mk("h2","",b.name));
       wrap.appendChild(head);
+      {const im=bossImgEl(b.name,false,"guide-banner");if(im)wrap.appendChild(im);}
       if(b.source)wrap.appendChild(mk("p","guide-src","Sumber: "+b.source));
       const link=guideData.items.bossLinks[b.key];
       if(link)wrap.appendChild(mkBtn("Lihat drop dan item terkait","btn btn-outline",()=>{guideTab="items";guideBoss=null;guideOpenItem=link;renderGuide();}));
@@ -2170,6 +2172,18 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         if(res.error){showToast("Gagal menyimpan: "+(res.error.message||"coba lagi"));return false;}
         showToast("Section disimpan.");guideOpenItem=sec?sec.id:null;await guideReload();
       });
+    }
+
+    /* ===== v0.38: gambar boss (Assets/<file>.webp; kartu memakai thumbs/ bila ada) ===== */
+    const BOSS_IMG={archelon:"archeleon-bos-rune",buccanner:"buccaner-bos-rune",buccaneer:"buccaner-bos-rune",sylpha:"sylpa-bos-rune",vulkan:"vulkan-bos-rune",baal:"baal-bos-hs",phoenix:"phoenix-bos-hs",satan:"satan-bos-hs",tezcatlipoca:"tezcat-bos-hs","titania & oberon":"titania-bos-hs"};
+    function bossImgFile(name){return BOSS_IMG[String(name||"").toLowerCase()]||null;}
+    function bossImgEl(name,thumb,cls){
+      const f=bossImgFile(name);if(!f)return null;
+      const im=document.createElement("img");im.className=cls;im.alt="";im.decoding="async";im.width=thumb?480:1280;im.height=thumb?270:720;
+      const full="Assets/"+f+".webp";
+      im.src=thumb?"Assets/thumbs/"+f+".webp":full;
+      im.addEventListener("error",()=>{if(thumb&&!im.dataset.fb){im.dataset.fb="1";im.src=full;}else im.remove();});
+      return im;
     }
 
     /* ===== Home: pilihan game ===== */
