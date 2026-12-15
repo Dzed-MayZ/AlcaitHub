@@ -770,3 +770,20 @@ button{ -webkit-tap-highlight-color:transparent }
 .drop-from{display:grid;gap:4px}
 .drop-line{display:flex;justify-content:space-between;gap:8px;font-size:13px;flex-wrap:wrap}
 .guide-sres{margin-top:10px;display:grid;gap:8px}
+
+/* v0.34: kategori guide */
+.guide-cats{margin:4px 0 12px;display:flex;flex-wrap:wrap;gap:6px}
+
+/* v0.35 */
+.drop-preview{display:grid;gap:4px;margin-top:6px}
+.drop-prev-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;padding:4px 8px;border-radius:8px;background:rgba(128,128,128,.12)}
+.drop-prev-row.dup{background:rgba(230,190,40,.28)}
+.drop-prev-row.dup small{font-weight:700}
+
+/* v0.36: credit */
+.credit-block{display:grid;gap:12px}
+.credit-group{display:grid;gap:6px}
+.credit-names{display:flex;flex-wrap:wrap;gap:6px}
+.credit-chip{padding:4px 12px;border-radius:999px;background:rgba(128,128,128,.18);font-weight:700;font-size:13px}
+.credit-group small{opacity:.7}
+.guide-credit{margin-top:22px}
