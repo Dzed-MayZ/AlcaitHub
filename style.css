@@ -787,3 +787,12 @@ button{ -webkit-tap-highlight-color:transparent }
 .credit-chip{padding:4px 12px;border-radius:999px;background:rgba(128,128,128,.18);font-weight:700;font-size:13px}
 .credit-group small{opacity:.7}
 .guide-credit{margin-top:22px}
+
+/* v0.37: modal bisa digulir, tombol selalu terlihat */
+.modal-box{display:flex;flex-direction:column;max-height:calc(100dvh - 32px - env(safe-area-inset-bottom,0px))}
+.modal-body{overflow-y:auto;min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch}
+.modal-actions{flex:0 0 auto;margin-top:10px;padding-top:10px;border-top:1px solid rgba(128,128,128,.2)}
+.modal-back{z-index:200}
+.form-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-2 .guide-roles{gap:4px}
+footer{flex-wrap:wrap}

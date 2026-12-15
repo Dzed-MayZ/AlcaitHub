@@ -5,12 +5,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://prcsvohwaqtqskueakhj.supabase.co wss://prcsvohwaqtqskueakhj.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#29132f">
-  <meta name="alcait-version" content="0.36">
+  <meta name="alcait-version" content="0.37">
   <title>Alcait | Community Hub</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/webp" href="Assets/alcaithub-mark.webp">
   <link rel="apple-touch-icon" href="Assets/alcaithub-mark.webp">
-  <link rel="stylesheet" href="style.css?v=0.36"> <style>
+  <link rel="stylesheet" href="style.css?v=0.37"> <style>
     .pwa-install-panel{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:15px}
     .pwa-install-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 17px;font-weight:800;border-radius:11px}
     .pwa-install-btn:disabled{opacity:.65;cursor:wait}
@@ -87,28 +87,13 @@
             <div class="home-tabs" role="tablist">
               <button type="button" class="home-tab active" role="tab" data-tab="updates">Pembaruan</button>
               <button type="button" class="home-tab" role="tab" data-tab="soon">Akan datang</button>
-              <span class="home-feature-status home-ver">16 Des 2026 · v0.36</span>
+              <span class="home-feature-status home-ver">16 Des 2026 · v0.37</span>
             </div>
             <div class="home-feature-list" id="homeUpdateList">
-              <div class="home-feature-item"><span class="home-feature-icon">🏅</span><div><b>Credit Developer &amp; Guide Editor</b><p>Nama developer dan para guide editor kini ditampilkan di halaman Tentang Beta dan di bagian bawah Guide.</p></div><span class="home-feature-status">Baru</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">🛠</span><div><b>Perbaikan Simpan Item</b><p>Guide editor kini bisa menyimpan dan mengedit drop item. Form edit dirapikan agar tombol Simpan selalu terlihat di layar HP. Nama guide editor dipindah ke footer.</p></div><span class="home-feature-status">Diperbaiki</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">✍</span><div><b>Tambah Item &amp; Edit Section Lebih Mudah</b><p>Guide editor kini menambah banyak item sekaligus: pilih boss dan tier, tulis satu item per baris (jumlah ditulis x7), pilih peluang, lalu simpan. Peringatan muncul bila item sudah ada. Section teks di Item &amp; Drop juga bisa diedit dengan format sederhana.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">🗂</span><div><b>Guide Dipisah per Kategori</b><p>Menu Guide kini terdiri dari Guide Boss dan Item &amp; Drop. Di Guide Boss, boss dikelompokkan: Boss Rune, High Spirit, Elemental, dan Boss Area, diurutkan rapi. Boss yang guide-nya belum diisi tetap muncul dengan daftar drop-nya.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">📍</span><div><b>Ingat Halaman Terakhir</b><p>Setelah melihat foto, berpindah aplikasi, atau ditinggal sebentar, Alcait kembali ke halaman dan posisi terakhirmu, bukan ke Home. Perbaikan juga untuk Guide: tab dan boss yang sedang dibuka ikut diingat.</p></div><span class="home-feature-status">Diperbaiki</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">🛠</span><div><b>Editor Drop Item</b><p>Guide editor dan developer bisa menambah, mengubah, dan menghapus drop item langsung dari tab Item &amp; Drop. Daftar drop kini mencakup semua jenis boss: boss besar, boss area, raid lapangan, spirit battle, dan chronicle, dikelompokkan per jenis.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">🔎</span><div><b>Guide: Drop Item &amp; Pencarian</b><p>Setiap boss kini punya daftar drop item (nama item dalam bahasa Inggris, lengkap dengan peluang dan jumlah), menu cari item di tab Item &amp; Drop, serta info syarat masuk dan efek piercing dari riset wiki.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">✨</span><div><b>Tampilan Lebih Rapi</b><p>Home dirapikan (Pilih Game di atas, pembaruan ringkas), bubble chat lebih jelas dengan aksi muncul saat diketuk, pemisah tanggal dan penanda pesan baru, kartu party lebih ringkas, serta tampilan memuat yang halus.</p></div><span class="home-feature-status">Diperbarui</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">🖥</span><div><b>Status Platform</b><p>Keterangan di tampilan desktop kini menunjukkan platform sudah terhubung ke server (Beta Aktif).</p></div><span class="home-feature-status">Diperbarui</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">🔔</span><div><b>Notifikasi Tag, Reply &amp; Party</b><p>Lonceng di pojok atas menampilkan saat kamu ditag atau dibalas di Global Chat, dan saat anggota party memanggilmu. Aktifkan "di perangkat" agar notifikasi tetap masuk walau aplikasi ditutup.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">📣</span><div><b>Lonceng di Party</b><p>Semua anggota bisa menekan tombol lonceng di Party Saya untuk memanggil anggota lain ke party atau run.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">↩</span><div><b>Reply &amp; Tag di Global Chat</b><p>Balas pesan tertentu dengan kutipan, dan tag pemain memakai nama ingame (@nama). Nama panjang kini dipotong rapi.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">＋</span><div><b>Kirim File di Global Chat</b><p>Tombol + untuk mengirim gambar (PNG, JPG, WEBP, GIF), PDF, TXT, atau ZIP maksimal 5 MB. File terhapus otomatis dari database setelah 24 jam.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">🛠</span><div><b>Perbaikan Party</b><p>Party kini otomatis terhapus 24 jam setelah dibuat, tidak lagi diperpanjang oleh aktivitas chat.</p></div><span class="home-feature-status">Diperbaiki</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">✉</span><div><b>Login Email &amp; Notifikasi Kecil</b><p>Akun bisa dihubungkan ke email. Titik merah muncul di menu Global Chat dan Party saat ada pesan baru.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">⚔</span><div><b>Party Finder</b><p>Cari atau buat party lengkap dengan jam run dan statistik minimum. Job dan level dipilih ulang setiap bergabung. Party hilang otomatis 24 jam setelah dibuat atau saat run selesai. Tersedia chat khusus party.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">📖</span><div><b>Guide Boss</b><p>Panduan Archelon, Buccanner, Baal, Vulkan, serta Titania &amp; Oberon: statistik minimum, komposisi party, mekanik, dan tugas tiap role.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">💎</span><div><b>Item &amp; Drop</b><p>Info drop boss, senjata upper spirit, cara kerja rune, dan raid boss lapangan, diterjemahkan dari wiki berbahasa Jepang.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">✎</span><div><b>Kontributor Guide</b><p>Developer dan editor guide dapat menambah serta memperbarui isi guide langsung dari aplikasi.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">✧</span><div><b>Tampilan</b><p>Global chat, profil, dan pemilihan job dirapikan.</p></div><span class="home-feature-status">Diperbarui</span></div>
             </div>
             <button type="button" class="home-more" id="homeMore">Lihat semua pembaruan</button>
             <div class="home-feature-list" id="homeSoonList" hidden>
@@ -319,8 +304,6 @@
           <p>Website ini tidak meminta password akun game. Data akun dan profil disimpan di Supabase. Jangan membagikan password atau secret key kepada siapa pun.</p>
           <h2 style="margin-top:22px">Tahap berikutnya</h2>
           <p>Pengembangan berikutnya direncanakan mencakup autentikasi, database profil, pembuatan party, keanggotaan party, serta penjadwalan sesi.</p>
-          <h2 style="margin-top:22px">Credit</h2>
-          <div id="creditList"></div>
         </section>
       </div>
     </section>
@@ -353,9 +336,9 @@
     <button class="bottom-item" data-page="profile"><span class="nav-icon">◎</span><span>PROFIL</span></button>
   </nav>
 
-  <footer><span>© 2026 Dzed. All rights reserved.</span><span>Alcait Community · Credit: Dzed</span></footer>
+  <footer><span>© 2026 Dzed. All rights reserved.</span><span>Developer: Dzed · Guide Editor: Aizu, Raiden ei, Renesha, Moritenka</span></footer>
   <div class="toast" id="toast" role="status"></div>
 
-  <script src="app.js?v=0.36"></script>
+  <script src="app.js?v=0.37"></script>
 </body>
 </html>

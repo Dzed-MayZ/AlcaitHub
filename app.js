@@ -1,4 +1,4 @@
-/* Alcait - app.js (v0.36) */
+/* Alcait - app.js (v0.37) */
 const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4Jqyd3j7AUAMDpXAxDrezw_i9cRFhEl";
     let supabaseClient = null;
@@ -254,7 +254,6 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       backdrop.classList.remove("open");
     }
     function navigate(page){
-      if(page==="about"){const cb=document.getElementById("creditList");if(cb)renderCredits(cb,false);}
       if(!pages.includes(page)) return;
       const guestAllowed=["home","login","game"];
       if(!authState.loggedIn && !guestAllowed.includes(page)){
@@ -1336,12 +1335,12 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       return {el:root,get jobs(){return sel.slice();}};
     }
     function openModal(title,content,okLabel,onOk){
-      const back=mk("div","modal-back"),box=mk("div","modal-box");box.style.maxHeight="88vh";box.style.overflow="auto";
-      const acts=mk("div","modal-actions");
+      const back=mk("div","modal-back"),box=mk("div","modal-box");
+      const acts=mk("div","modal-actions"),body=mk("div","modal-body");
       const close=()=>back.remove();
       const ok=mkBtn(okLabel,"mini-btn",async()=>{ok.disabled=true;try{const keep=await onOk();if(keep!==false)close();}finally{ok.disabled=false;}});
       acts.append(mkBtn("Batal","mini-btn",close),ok);
-      box.append(mk("h3","",title),content,acts);back.appendChild(box);
+      body.appendChild(content);box.append(mk("h3","",title),body,acts);back.appendChild(box);
       back.addEventListener("click",e=>{if(e.target===back)close();});document.body.appendChild(back);
     }
     async function partyRpc(name,args,okMsg){
@@ -1715,7 +1714,6 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       if(guideTab==="items")renderGuideItems();
       else if(guideBoss)renderBossDetail();
       else renderBossList();
-      {const cw=mk("div","guide-wrap guide-credit");cw.appendChild(mk("div","guide-h","Kontributor Guide"));const cb=mk("div");cw.appendChild(cb);guideBodyEl.appendChild(cw);renderCredits(cb,true);}
     }
     const GUIDE_CATS=[["rune","Boss Rune"],["highspirit","High Spirit"],["elemental","Elemental"],["area","Boss Area"],["other","Lainnya"]];
     const GUIDE_ORDER=["Archelon","Sylpha","Vulkan","Buccanner","Phoenix","Baal","Tezcatlipoca","Titania & Oberon","SATAN","Fire Spirit Battle","Earth Spirit Battle","Wind Spirit Battle","Water Spirit Battle","Oculpete","Dulock","Caliente","Dilterio","Draugr","Fafnir","Darsha","Enraged Darsha","Gelgrampa","Konogranma","Iberico","Tebakizoku"];
@@ -2037,7 +2035,8 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       const rate=sel(Object.keys(DROP_RATE).map(k=>[k,DROP_RATE[k][0]]),d?d.rate:"fixed");
       const qty=guideInput(d&&d.qty,20,"Jumlah, mis. x50"),note=guideInput(d&&d.note,300,"Catatan (opsional)");
       const box=mk("div","guide-form");
-      box.append(dl,guideField("Boss",boss),guideField("Kelompok",grp),guideField("Tier",tier),guideField("Nama item (Inggris)",en),guideField("Nama Jepang",jp),guideField("Jenis",cat),guideField("Peluang",rate),guideField("Jumlah",qty),guideField("Catatan",note));
+      const two=(x,y)=>{const r=mk("div","form-2");r.append(x,y);return r;};
+      box.append(dl,guideField("Nama item (Inggris)",en),guideField("Nama Jepang",jp),two(guideField("Peluang",rate),guideField("Jumlah",qty)),two(guideField("Jenis",cat),guideField("Tier",tier)),guideField("Boss",boss),guideField("Kelompok",grp),guideField("Catatan",note));
       openModal(d?"Edit drop":"Tambah drop",box,"Simpan",async()=>{
         const v={boss_name:boss.value.trim(),grp:grp.value,tier:tier.value,item_en:en.value.trim(),item_jp:jp.value.trim(),category:cat.value,rate:rate.value,qty:qty.value.trim(),note:note.value.trim(),updated_at:new Date().toISOString()};
         if(!v.boss_name||!v.item_en){showToast("Nama boss dan nama item wajib diisi.");return false;}
@@ -2171,35 +2170,6 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         if(res.error){showToast("Gagal menyimpan: "+(res.error.message||"coba lagi"));return false;}
         showToast("Section disimpan.");guideOpenItem=sec?sec.id:null;await guideReload();
       });
-    }
-
-    /* ===== v0.36: credit ===== */
-    let creditsData=null;
-    const CREDIT_FALLBACK=[{name:"Dzed",role_label:"Developer",note:"Pembuat dan pengelola Alcait"}];
-    async function loadCredits(){
-      if(!creditsData){
-        try{const client=await ensureSupabaseClient();const r=await client.from("credits").select("name,role_label,note,sort").order("sort");
-          creditsData=(!r.error&&r.data&&r.data.length)?r.data:CREDIT_FALLBACK;}catch(e){creditsData=CREDIT_FALLBACK;}
-      }
-      return creditsData;
-    }
-    function creditBlock(list){
-      const box=mk("div","credit-block");
-      const groups=[];list.forEach(c=>{let g=groups.find(x=>x.l===c.role_label);if(!g){g={l:c.role_label,items:[]};groups.push(g);}g.items.push(c);});
-      groups.forEach(g=>{
-        const row=mk("div","credit-group");row.appendChild(mk("b","",g.l));
-        const names=mk("div","credit-names");
-        g.items.forEach(c=>{const chip=mk("span","credit-chip",c.name);if(c.note)chip.title=c.note;names.appendChild(chip);});
-        row.appendChild(names);
-        g.items.filter(c=>c.note).slice(0,1).forEach(c=>row.appendChild(mk("small","",c.note)));
-        box.appendChild(row);
-      });
-      return box;
-    }
-    async function renderCredits(el,onlyGuide){
-      const list=await loadCredits();
-      const use=onlyGuide?list.filter(c=>/guide|developer/i.test(c.role_label)):list;
-      el.replaceChildren(creditBlock(use));
     }
 
     /* ===== Home: pilihan game ===== */
