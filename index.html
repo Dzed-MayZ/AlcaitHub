@@ -5,12 +5,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://prcsvohwaqtqskueakhj.supabase.co wss://prcsvohwaqtqskueakhj.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#29132f">
-  <meta name="alcait-version" content="0.29">
+  <meta name="alcait-version" content="0.30">
   <title>Alcait | Community Hub</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/webp" href="Assets/alcaithub-mark.webp">
   <link rel="apple-touch-icon" href="Assets/alcaithub-mark.webp">
-  <link rel="stylesheet" href="style.css?v=0.29"> <style>
+  <link rel="stylesheet" href="style.css?v=0.30"> <style>
     .pwa-install-panel{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:15px}
     .pwa-install-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 17px;font-weight:800;border-radius:11px}
     .pwa-install-btn:disabled{opacity:.65;cursor:wait}
@@ -64,27 +64,33 @@
             </div>
           </div>
 
-          <article class="home-beta-card">
-            <div class="home-beta-heading"><span>APK ALCAIT</span><span class="home-beta-tag">BETA</span></div>
-            <h2>Alcait sedang dalam tahap Beta</h2>
-            <p>Alcait masih terus dikembangkan. Kamu sudah bisa mencoba fitur yang tersedia, tetapi beberapa bagian mungkin berubah, belum stabil, atau belum selesai.</p>
-            <div class="home-beta-note"><span class="home-note-dot"></span> Masukan dan laporan bug sangat membantu pengembangan.</div>
-            <div class="pwa-install-panel" id="pwaInstallPanel">
-              <button type="button" class="btn btn-primary pwa-install-btn" id="installAppBtn">
-                <span aria-hidden="true">↓</span> Install Alcait
-              </button>
-              <small id="installAppHint" role="status" aria-live="polite">Pasang Alcait ke layar utama agar lebih praktis dibuka.</small>
-            </div>
-          </article>
-
           <section class="home-upcoming">
             <div class="home-upcoming-heading"><span class="home-heading-symbol">✦</span><h2>Pilih Game</h2></div>
             <div class="home-games" id="homeGames"></div>
           </section>
 
-          <section class="home-upcoming">
-            <div class="home-upcoming-heading"><span class="home-heading-symbol">✦</span><h2>Pembaruan Terbaru</h2><span class="home-feature-status" style="margin-left:auto">15 Des 2026 · v0.29</span></div>
-            <div class="home-feature-list">
+          <article class="home-beta-card compact">
+            <div class="home-beta-row">
+              <div>
+                <div class="home-beta-heading"><span class="home-beta-tag">BETA</span><b>Alcait masih dalam pengembangan</b></div>
+                <p>Beberapa bagian bisa berubah atau belum stabil. Masukan dan laporan bug sangat membantu.</p>
+              </div>
+              <div class="pwa-install-panel" id="pwaInstallPanel">
+                <button type="button" class="btn btn-primary pwa-install-btn" id="installAppBtn"><span aria-hidden="true">↓</span> Install Alcait</button>
+                <small id="installAppHint" role="status" aria-live="polite">Pasang ke layar utama agar lebih praktis.</small>
+              </div>
+            </div>
+          </article>
+
+
+          <section class="home-upcoming" id="homeUpdates">
+            <div class="home-tabs" role="tablist">
+              <button type="button" class="home-tab active" role="tab" data-tab="updates">Pembaruan</button>
+              <button type="button" class="home-tab" role="tab" data-tab="soon">Akan datang</button>
+              <span class="home-feature-status home-ver">15 Des 2026 · v0.30</span>
+            </div>
+            <div class="home-feature-list" id="homeUpdateList">
+              <div class="home-feature-item"><span class="home-feature-icon">✨</span><div><b>Tampilan Lebih Rapi</b><p>Home dirapikan (Pilih Game di atas, pembaruan ringkas), bubble chat lebih jelas dengan aksi muncul saat diketuk, pemisah tanggal dan penanda pesan baru, kartu party lebih ringkas, serta tampilan memuat yang halus.</p></div><span class="home-feature-status">Diperbarui</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">🖥</span><div><b>Status Platform</b><p>Keterangan di tampilan desktop kini menunjukkan platform sudah terhubung ke server (Beta Aktif).</p></div><span class="home-feature-status">Diperbarui</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">🔔</span><div><b>Notifikasi Tag, Reply &amp; Party</b><p>Lonceng di pojok atas menampilkan saat kamu ditag atau dibalas di Global Chat, dan saat anggota party memanggilmu. Aktifkan "di perangkat" agar notifikasi tetap masuk walau aplikasi ditutup.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">📣</span><div><b>Lonceng di Party</b><p>Semua anggota bisa menekan tombol lonceng di Party Saya untuk memanggil anggota lain ke party atau run.</p></div><span class="home-feature-status">Baru</span></div>
@@ -98,13 +104,10 @@
               <div class="home-feature-item"><span class="home-feature-icon">✎</span><div><b>Kontributor Guide</b><p>Developer dan editor guide dapat menambah serta memperbarui isi guide langsung dari aplikasi.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">✧</span><div><b>Tampilan</b><p>Global chat, profil, dan pemilihan job dirapikan.</p></div><span class="home-feature-status">Diperbarui</span></div>
             </div>
-          </section>
-
-          <section class="home-upcoming">
-            <div class="home-upcoming-heading"><span class="home-heading-symbol">✦</span><h2>Fitur yang Akan Datang</h2></div>
-            <div class="home-feature-list">
-              <div class="home-feature-item"><span class="home-feature-icon">🔔</span><div><b>Notifikasi</b><p>Pop up pengumuman dan pemberitahuan aktivitas, misalnya permintaan gabung party.</p></div><span class="home-feature-status">Direncanakan</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">📱</span><div><b>Pasang sebagai aplikasi</b><p>Alcait bisa dipasang di layar utama HP.</p></div><span class="home-feature-status">Direncanakan</span></div>
+            <button type="button" class="home-more" id="homeMore">Lihat semua pembaruan</button>
+            <div class="home-feature-list" id="homeSoonList" hidden>
+              <div class="home-feature-item"><span class="home-feature-icon">✉</span><div><b>Login Email Lengkap</b><p>Daftar dengan email, tambah email ke akun lama, dan lupa password.</p></div><span class="home-feature-status">Dalam pengembangan</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">🎨</span><div><b>Halaman Tema Game Lain</b><p>Halaman khusus Minecraft, Roblox, dan Monster Hunter dengan warna dan menu berbeda.</p></div><span class="home-feature-status">Direncanakan</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">📖</span><div><b>Guide tambahan</b><p>Lebih banyak boss, informasi job, dan referensi permainan.</p></div><span class="home-feature-status">Dalam pengembangan</span></div>
             </div>
           </section>
@@ -345,6 +348,6 @@
   <footer><span>© 2026 Dzed. All rights reserved.</span><span>Alcait Community · Credit: Dzed</span></footer>
   <div class="toast" id="toast" role="status"></div>
 
-  <script src="app.js?v=0.29"></script>
+  <script src="app.js?v=0.30"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/* Alcait - app.js (v0.29) */
+/* Alcait - app.js (v0.30) */
 const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4Jqyd3j7AUAMDpXAxDrezw_i9cRFhEl";
     let supabaseClient = null;
@@ -58,6 +58,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     let unreadNotificationUserId = null;
     let unreadPartyIds = new Set();
     let globalChatUnread = false;
+    let chatUnreadFrom = null;
     let partyChatUnread = false;
 
     function unreadStorageKey(type){return "alcait_"+type+"_read_"+(currentUser?.id||"guest");}
@@ -271,7 +272,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       closeDrawer();
       window.scrollTo({top:0,behavior:"instant"});
       if(page==="developer") refreshDeveloperDashboard();
-      if(page==="global-chat"){if(activeRoom==="global")markChatRead("global");loadChatData();}
+      if(page==="global-chat"){if(activeRoom==="global"){chatUnreadFrom=getReadTimestamp("global");markChatRead("global");}loadChatData();}
       else stopChatRealtime();
       if(page==="party")loadParty();else stopPartyRealtime();
       if(page==="guide")loadGuide();
@@ -833,6 +834,12 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     let communityMemberships=new Set();
     let chatRealtimeChannel=null;
     let chatLoading=false;
+    function dayLabel(v){
+      const d=new Date(v),t=new Date(),y=new Date();y.setDate(t.getDate()-1);
+      const same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+      if(same(d,t))return "Hari ini";if(same(d,y))return "Kemarin";
+      return d.toLocaleDateString("id-ID",{day:"numeric",month:"short"});
+    }
     function chatTime(value){return new Date(value).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});}
     function escapeText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
     function currentMessages(){return activeRoom==="global"?globalMessages:(communityMessages[activeCommunityId]||[]);}
@@ -918,7 +925,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     async function loadChatData(showLoading=true){
       if(!authState.loggedIn||chatLoading)return;
       chatLoading=true;
-      if(showLoading)chatMessagesEl.innerHTML='<div class="empty" style="margin:auto;border:0"><b>Memuat percakapan...</b></div>';
+      if(showLoading)chatMessagesEl.innerHTML='<div class="skel-wrap" aria-label="Memuat percakapan"><div class="skeleton" style="width:62%"></div><div class="skeleton" style="width:48%;align-self:flex-end"></div><div class="skeleton" style="width:70%"></div><div class="skeleton" style="width:40%;align-self:flex-end"></div></div>';
       try{
         const client=await ensureSupabaseClient();
         const [globalResult,communityResult,membershipResult]=await Promise.all([
@@ -1111,10 +1118,14 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       chatMessagesEl.innerHTML="";
       const messages=currentMessages();
       if(!messages.length){const empty=document.createElement("div");empty.className="empty";empty.style.cssText="margin:auto;border:0";empty.innerHTML="<b>Belum ada pesan</b><p>Jadilah yang pertama memulai percakapan.</p>";chatMessagesEl.appendChild(empty);}
+      let lastDay="",markerDone=false;
       messages.forEach(m=>{
+        const day=dayLabel(m.created_at);
+        if(day!==lastDay){chatMessagesEl.appendChild(mk("div","chat-sep",day));lastDay=day;}
         const author=m.profile?.ingame_name||"Pemain";
         const mine=m.sender_id===currentUser?.id;
         const isGlobal=activeRoom==="global";
+        if(!markerDone&&isGlobal&&chatUnreadFrom&&!mine&&m.created_at>chatUnreadFrom){chatMessagesEl.appendChild(mk("div","chat-sep new","Pesan baru"));markerDone=true;}
         const row=document.createElement("div");row.className="msg-row"+(mine?" mine":"");row.dataset.mid=m.id;
         const av=document.createElement("div");av.className="avatar msg-av";av.dataset.sender=m.sender_id||"";av.dataset.name=author;av.textContent=chatInitial(author);
         const item=document.createElement("div");item.className="message"+(mine?" mine":"");
@@ -1252,6 +1263,9 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       if(!p.starts_at)return "Jam fleksibel";
       return new Date(p.starts_at).toLocaleString("id-ID",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
     }
+    function skeletonBlock(n){const w=mk("div","skel-wrap");w.setAttribute("aria-label","Memuat");for(let i=0;i<n;i++){const s=mk("div","skeleton tall");s.style.width=(100-i*7)+"%";w.appendChild(s);}return w;}
+    function slotDots(used,total){const d=mk("span","slot-dots");d.title=used+" dari "+total+" slot terisi";d.append(mk("span","on","●".repeat(Math.min(used,total))),mk("span","off","○".repeat(Math.max(0,total-used))),mk("small","",used+"/"+total));return d;}
+    function slotFact(p){const d=mk("div");d.append(mk("b","","Slot"),slotDots(partyMembers(p).length,p.slots));return d;}
     function fact(label,value){const d=mk("div");d.append(mk("b","",label),mk("span","",value));return d;}
     function chipRow(list){const w=mk("div","party-chips");list.forEach(t=>w.appendChild(mk("span","party-chip",t)));return w;}
 
@@ -1309,7 +1323,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       if(!authState.loggedIn)return;
       if(partyLoading){partyQueued=true;return;}
       partyLoading=true;
-      if(showLoading&&!partyList.length)partyBody.replaceChildren(mk("div","empty","Memuat party..."));
+      if(showLoading&&!partyList.length)partyBody.replaceChildren(skeletonBlock(3));
       try{
         await ensureSupabaseClient();
         const [pr,rq]=await Promise.all([
@@ -1397,7 +1411,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       const st=PARTY_STATUS[p.status]||[p.status,""];top.append(left,mk("span","party-pill "+st[1],st[0]));c.appendChild(top);
       const facts=mk("div","party-facts");
       facts.appendChild(fact("Ketua",memberName(hostOf(p))));
-      facts.appendChild(fact("Slot",partyMembers(p).length+" / "+p.slots));
+      facts.appendChild(slotFact(p));
       facts.appendChild(fact("Jam run",partyRunText(p)));
       if(p.min_stats)facts.appendChild(fact("Statistik min.",p.min_stats));
       c.appendChild(facts);
@@ -1468,9 +1482,15 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       const isHost=mine.host_id===currentUser?.id;
       const card=mk("div","party-card"),top=mk("div","party-card-top"),left=mk("div");
       left.appendChild(mk("h3","",mine.title));if(mine.goal)left.appendChild(mk("div","party-goal",mine.goal));
-      const st=PARTY_STATUS[mine.status]||[mine.status,""];top.append(left,mk("span","party-pill "+st[1],st[0]));card.appendChild(top);
+      const st=PARTY_STATUS[mine.status]||[mine.status,""];
+      const right=mk("div","party-top-right");
+      if(partyMembers(mine).length>1){
+        const bell=mkBtn("🔔","icon-bell",()=>pingParty(mine,bell));
+        bell.title="Panggil anggota party";bell.setAttribute("aria-label","Panggil anggota party");right.appendChild(bell);
+      }
+      right.appendChild(mk("span","party-pill "+st[1],st[0]));top.append(left,right);card.appendChild(top);
       const facts=mk("div","party-facts");
-      facts.appendChild(fact("Slot",partyMembers(mine).length+" / "+mine.slots));
+      facts.appendChild(slotFact(mine));
       facts.appendChild(fact("Jam run",partyRunText(mine)));
       if(mine.min_stats)facts.appendChild(fact("Statistik min.",mine.min_stats));
       card.appendChild(facts);
@@ -1481,10 +1501,6 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         if(mine.status!=="running")acts.appendChild(mkBtn("Mulai run","btn btn-outline",()=>startRun(mine)));
         acts.appendChild(mkBtn(mine.status==="running"?"Run selesai":"Tutup party","btn btn-primary",()=>finishParty(mine)));
       }else acts.appendChild(mkBtn("Keluar party","btn btn-outline",()=>leaveParty(mine)));
-      if(partyMembers(mine).length>1){
-        const bell=mkBtn("🔔 Panggil anggota","btn btn-outline party-bell",()=>pingParty(mine,bell));
-        bell.title="Kirim notifikasi ke semua anggota party";acts.appendChild(bell);
-      }
       card.appendChild(acts);wrap.appendChild(card);
 
       const ms=mk("div","party-section");ms.appendChild(mk("h4","","Anggota"));
@@ -1635,7 +1651,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     const guideBodyEl=document.getElementById("guideBody"),guideTabsEl=document.getElementById("guideTabs");
     async function loadGuide(){
       if(guideData){renderGuide();return;}
-      guideBodyEl.replaceChildren(mk("div","empty","Memuat guide..."));
+      guideBodyEl.replaceChildren(skeletonBlock(4));
       try{
         const client=await ensureSupabaseClient();
         const [b,r,i,st]=await Promise.all([
@@ -1904,6 +1920,28 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     renderChat();
     renderProfile();
     restoreAuthSession();
+
+/* ---- v0.30: UI ---- */
+document.addEventListener("click",e=>{
+  const m=e.target.closest(".message");
+  document.querySelectorAll(".message.show-actions").forEach(x=>{if(x!==m)x.classList.remove("show-actions");});
+  if(!m||e.target.closest("button,a,img,input,textarea"))return;
+  m.classList.toggle("show-actions");
+});
+(function setupHomeUpdates(){
+  const box=document.getElementById("homeUpdates");if(!box)return;
+  const upd=document.getElementById("homeUpdateList"),soon=document.getElementById("homeSoonList"),more=document.getElementById("homeMore");
+  const items=[...upd.children];let expanded=false;
+  const cls={"Baru":"s-new","Diperbarui":"s-upd","Diperbaiki":"s-upd","Direncanakan":"s-soon","Dalam pengembangan":"s-dev","Tersedia":"s-new"};
+  box.querySelectorAll(".home-feature-item .home-feature-status").forEach(s=>{const c=cls[s.textContent.trim()];if(c)s.classList.add(c);});
+  function apply(){items.forEach((it,i)=>{it.hidden=!expanded&&i>=3;});more.textContent=expanded?"Tampilkan lebih sedikit":"Lihat semua pembaruan ("+items.length+")";more.hidden=items.length<=3||upd.hidden;}
+  more.addEventListener("click",()=>{expanded=!expanded;apply();});
+  box.querySelectorAll(".home-tab").forEach(t=>t.addEventListener("click",()=>{
+    box.querySelectorAll(".home-tab").forEach(x=>x.classList.toggle("active",x===t));
+    const isUpd=t.dataset.tab==="updates";upd.hidden=!isUpd;soon.hidden=isUpd;apply();
+  }));
+  apply();
+})();
 
 /* ---- PWA: service worker + instalasi aplikasi ---- */
 if("serviceWorker" in navigator&&location.protocol==="https:"){

@@ -672,3 +672,87 @@ button{ -webkit-tap-highlight-color:transparent }
 .notif-body{margin-top:2px;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .notif-item small{color:var(--muted);font-size:11px}
 .party-bell{white-space:nowrap}
+
+/* ===== v0.30: rapikan UI ===== */
+:root{--ui-radius:12px;--ui-gold:#b18b4e;--ui-plum:#35213f;--ui-plum2:#4b3158;--ui-cream:#fff4dc}
+:focus-visible{outline:2px solid #e7c779;outline-offset:2px;border-radius:6px}
+.btn:focus-visible,.icon-btn:focus-visible,.bottom-item:focus-visible{outline-offset:3px}
+
+/* tombol: utama / sekunder / teks */
+.btn{border-radius:var(--ui-radius)}
+.btn-primary{background:linear-gradient(#5a3a68,var(--ui-plum));color:var(--ui-cream);border:1px solid #2a1833;box-shadow:0 2px 0 var(--ui-gold)}
+.btn-outline,.btn-light{background:transparent;color:var(--ui-plum);border:1.5px solid var(--ui-gold);box-shadow:none}
+.btn-outline:hover,.btn-light:hover{background:rgba(177,139,78,.14)}
+.mini-btn{border-radius:8px}
+
+/* status seragam */
+.home-feature-status{border:1px solid transparent}
+.home-feature-status.s-new{background:#e4f4ea;color:#1c6b43;border-color:#bfe2cd}
+.home-feature-status.s-upd{background:#e6eefb;color:#2a4f8f;border-color:#c5d6f1}
+.home-feature-status.s-soon{background:#efecf2;color:#6c6575;border-color:#dcd6e2}
+.home-feature-status.s-dev{background:#fbf0d9;color:#7a5a14;border-color:#ecd9a6}
+.home-game.on .home-feature-status{background:#ffffff26;color:#f5d994;border-color:transparent}
+
+/* header HP */
+@media(max-width:600px){
+  .brand small{display:none}
+  .topbar{height:58px}
+  .brand{font-size:20px}
+}
+
+/* Home */
+.home-beta-card.compact{margin-top:16px;padding:14px 16px}
+.home-beta-row{display:flex;align-items:center;justify-content:space-between;gap:12px 18px;flex-wrap:wrap}
+.home-beta-row>div:first-child{flex:1 1 260px;min-width:0}
+.home-beta-card.compact .home-beta-heading{gap:10px;letter-spacing:0;font-size:14px;color:var(--ui-cream)}
+.home-beta-card.compact p{margin:6px 0 0;font-size:12px;line-height:1.55}
+.home-beta-card.compact .pwa-install-panel{margin-top:0;flex:0 1 auto}
+.home-beta-card.compact .pwa-install-btn{min-height:38px;padding:8px 14px;white-space:nowrap}
+.home-beta-card.compact .pwa-install-panel small{display:none}
+.home-tabs{display:flex;align-items:center;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.home-tab{border:0;background:rgba(67,45,34,.1);color:#5b4527;border-radius:20px;padding:8px 14px;font-size:13px;font-weight:800}
+.home-tab.active{background:var(--ui-plum);color:#fff;box-shadow:0 2px 0 var(--ui-gold)}
+.home-ver{margin-left:auto}
+.home-feature-item[hidden],.home-feature-list[hidden],.home-more[hidden]{display:none}
+.home-more{display:block;width:100%;margin-top:10px;border:1.5px dashed #cdb98f;background:transparent;border-radius:var(--ui-radius);padding:10px;color:#6b5230;font-weight:800;font-size:12.5px}
+.home-more:hover{background:rgba(177,139,78,.12)}
+
+/* Chat */
+.message{box-shadow:0 1px 2px rgba(60,40,30,.12)}
+.message.mine{background:linear-gradient(135deg,var(--ui-plum2),var(--ui-plum));border-color:var(--ui-plum);color:var(--ui-cream)}
+.message.mine .message-text{color:var(--ui-cream)}
+.message.mine .message-meta{color:#d9c7a0}
+.message.mine .msg-name{color:#f5d994}
+.message.mine .msg-quote{background:rgba(255,255,255,.12);border-left-color:#f5d994;color:#e3dce8}
+.message.mine .msg-quote b{color:#f5d994}
+.message.mine .msg-act{color:#d9c7a0}
+.message.mine .msg-act:hover{background:rgba(255,255,255,.14);color:#fff}
+.message.mine .msg-mention{background:rgba(255,255,255,.18);color:#f5d994}
+.message.mine .msg-att.gone,.message.mine .msg-att-load{color:#d9c7a0}
+.message-actions{display:none}
+.message.show-actions .message-actions{display:flex}
+@media(hover:hover){.message:hover .message-actions{display:flex}}
+.chat-sep{align-self:center;display:flex;align-items:center;gap:10px;width:100%;max-width:420px;margin:8px 0 2px;color:#8a6f4d;font-size:11px;font-weight:800;letter-spacing:.3px}
+.chat-sep:before,.chat-sep:after{content:"";flex:1;height:1px;background:currentColor;opacity:.35}
+.chat-sep.new{color:#b42318}
+
+/* Party */
+.party-top-right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.icon-bell{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--ui-gold);background:#fff4dc;font-size:16px;line-height:1;display:grid;place-items:center;padding:0}
+.icon-bell:hover{background:#f3e2b8}
+.icon-bell:disabled{opacity:.5}
+.slot-dots{display:inline-flex;align-items:center;gap:6px;letter-spacing:1px}
+.slot-dots .on{color:#2f8f57}
+.slot-dots .off{color:#b9a98a}
+.slot-dots small{color:var(--muted);font-size:11px;letter-spacing:0;font-weight:800}
+.party-card{box-shadow:0 2px 0 rgba(67,45,34,.12)}
+
+/* Memuat: kerangka */
+.skel-wrap{display:flex;flex-direction:column;gap:10px;padding:6px 2px}
+.skeleton{height:38px;border-radius:12px;background:linear-gradient(90deg,rgba(120,90,60,.10),rgba(120,90,60,.2),rgba(120,90,60,.10));background-size:200% 100%;animation:skel 1.3s ease-in-out infinite}
+.skeleton.tall{height:74px}
+@keyframes skel{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.skeleton{animation:none}}
+
+/* skala huruf kecil seragam */
+.home-feature-item p,.party-facts,.notif-item,.msg-quote{font-size:12px}
