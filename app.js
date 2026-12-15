@@ -1,4 +1,4 @@
-/* Alcait - app.js (v0.31) */
+/* Alcait - app.js (v0.32) */
 const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4Jqyd3j7AUAMDpXAxDrezw_i9cRFhEl";
     let supabaseClient = null;
@@ -1907,6 +1907,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       else if(d.tier)meta.appendChild(mk("span","guide-tag",d.tier));
       row.append(main,meta);
       if(d.note)row.appendChild(mk("small","drop-note",d.note));
+      if(guideCanEdit()){const t=mk("div","guide-row-tools");t.append(mkBtn("Edit","mini-btn",()=>dropEdit(d)),mkBtn("Hapus","mini-btn",()=>dropDelete(d)));row.appendChild(t);}
       return row;
     }
     function dropBlock(list,showBoss){
@@ -1935,19 +1936,57 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         const g=byItem[name],card=mk("div","drop-item");
         card.appendChild(mk("b","",name));if(g[0].item_jp)card.appendChild(mk("small","",g[0].item_jp));
         const ul=mk("div","drop-from");
-        g.forEach(d=>{const r=mk("div","drop-line");r.append(mk("span","",d.boss_name+(d.tier?" · "+d.tier:"")),mk("span","drop-rate r-"+d.rate,((DROP_RATE[d.rate]||[d.rate])[0])+(d.qty?" "+d.qty:"")));ul.appendChild(r);});
+        g.forEach(d=>{const r=mk("div","drop-line");if(guideCanEdit())r.appendChild(mkBtn("Edit","mini-btn",()=>dropEdit(d)));r.append(mk("span","",d.boss_name+(d.tier?" · "+d.tier:"")),mk("span","drop-rate r-"+d.rate,((DROP_RATE[d.rate]||[d.rate])[0])+(d.qty?" "+d.qty:"")));ul.appendChild(r);});
         card.appendChild(ul);box.appendChild(card);
       });
       return box;
     }
     function guideAllDrops(){
       const names=[];guideData.drops.forEach(d=>{if(!names.includes(d.boss_name))names.push(d.boss_name);});
-      const wrap=mk("div");wrap.appendChild(mk("div","guide-h","Drop per boss"));
-      names.forEach(n=>{
-        const list=guideData.drops.filter(d=>d.boss_name===n);
-        const s=guideSection(n,list.length,false);s.body.appendChild(dropBlock(list,false));wrap.appendChild(s.el);
+      const wrap=mk("div"),hd=mk("div","guide-dev");wrap.appendChild(mk("div","guide-h","Drop per boss"));
+      if(guideCanEdit()){hd.appendChild(mkBtn("+ Tambah drop","btn btn-outline",()=>dropEdit(null)));wrap.appendChild(hd);}
+      const GL={boss:"Boss besar",area:"Boss area",raid:"Raid lapangan","spirit-battle":"Spirit battle dan team battle",chronicle:"Boss chronicle"};
+      Object.keys(GL).concat([...new Set(guideData.drops.map(d=>d.grp))].filter(g=>!GL[g])).forEach(g=>{
+        const ns=names.filter(n=>guideData.drops.some(d=>d.boss_name===n&&d.grp===g));if(!ns.length)return;
+        wrap.appendChild(mk("div","guide-phase",GL[g]||g));
+        ns.forEach(n=>{const list=guideData.drops.filter(d=>d.boss_name===n&&d.grp===g);const s=guideSection(n,list.length,false);s.body.appendChild(dropBlock(list,false));wrap.appendChild(s.el);});
       });
       return wrap;
+    }
+
+    /* ===== v0.32: editor drop item ===== */
+    const DROP_GRP=[["boss","Boss besar"],["area","Boss area"],["raid","Raid lapangan"],["spirit-battle","Spirit battle / team battle"],["chronicle","Boss chronicle"]];
+    function dropEdit(d){
+      if(!guideCanEdit())return;
+      const sel=(opts,val)=>{const s=mk("select");opts.forEach(([k,l])=>{const o=mk("option","",l);o.value=k;s.appendChild(o);});s.value=val;return s;};
+      const names=[...new Set(guideData.drops.map(x=>x.boss_name))].sort();
+      const dl=mk("datalist");dl.id="dropBossNames";names.forEach(n=>{const o=mk("option");o.value=n;dl.appendChild(o);});
+      const boss=guideInput(d&&d.boss_name,60,"Nama boss, mis. Fafnir");boss.setAttribute("list","dropBossNames");
+      const grp=sel(DROP_GRP,d?d.grp:"area"),tier=sel([["","Semua tier"]].concat(DROP_TIERS.map(t=>[t,t])),d?d.tier:"");
+      const en=guideInput(d&&d.item_en,80,"Nama item (Inggris)"),jp=guideInput(d&&d.item_jp,80,"Nama Jepang (opsional)");
+      const cat=sel(Object.keys(DROP_CAT).map(k=>[k,DROP_CAT[k]]),d?d.category:"material");
+      const rate=sel(Object.keys(DROP_RATE).map(k=>[k,DROP_RATE[k][0]]),d?d.rate:"fixed");
+      const qty=guideInput(d&&d.qty,20,"Jumlah, mis. x50"),note=guideInput(d&&d.note,300,"Catatan (opsional)");
+      const box=mk("div","guide-form");
+      box.append(dl,guideField("Boss",boss),guideField("Kelompok",grp),guideField("Tier",tier),guideField("Nama item (Inggris)",en),guideField("Nama Jepang",jp),guideField("Jenis",cat),guideField("Peluang",rate),guideField("Jumlah",qty),guideField("Catatan",note));
+      openModal(d?"Edit drop":"Tambah drop",box,"Simpan",async()=>{
+        const v={boss_name:boss.value.trim(),grp:grp.value,tier:tier.value,item_en:en.value.trim(),item_jp:jp.value.trim(),category:cat.value,rate:rate.value,qty:qty.value.trim(),note:note.value.trim(),updated_at:new Date().toISOString()};
+        if(!v.boss_name||!v.item_en){showToast("Nama boss dan nama item wajib diisi.");return false;}
+        const gb=guideData.bosses.find(x=>x.name.toLowerCase()===v.boss_name.toLowerCase());v.boss_key=gb?gb.key:null;
+        const client=await ensureSupabaseClient();
+        const res=d?await client.from("guide_drops").update(v).eq("id",d.id)
+          :await client.from("guide_drops").insert(Object.assign({sort:guideData.drops.reduce((m,x)=>Math.max(m,x.sort||0),0)+1},v));
+        if(res.error){showToast("Gagal menyimpan: "+(res.error.message||"coba lagi"));return false;}
+        showToast(d?"Drop diperbarui.":"Drop ditambahkan.");await guideReload();
+      });
+    }
+    function dropDelete(d){
+      if(!guideCanEdit())return;
+      openModal("Hapus drop?",mk("p","","\""+d.item_en+"\" dari "+d.boss_name+" akan dihapus permanen."),"Hapus",async()=>{
+        const client=await ensureSupabaseClient();const res=await client.from("guide_drops").delete().eq("id",d.id);
+        if(res.error){showToast("Gagal menghapus: "+(res.error.message||"coba lagi"));return false;}
+        showToast("Drop dihapus.");await guideReload();
+      });
     }
 
     /* ===== Home: pilihan game ===== */
