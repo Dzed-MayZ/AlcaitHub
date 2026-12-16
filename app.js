@@ -41,7 +41,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     }
     let currentUser = null;
     let authMode = "login";
-    const pages = ["home","login","profile","edit","about","global-chat","party","guide","developer","game"];
+    const pages = ["home","login","profile","edit","about","global-chat","party","guide","developer","game","mh"];
     let authState = {loggedIn:false,role:"guest"};
     const drawer = document.getElementById("drawer");
     const backdrop = document.getElementById("backdrop");
@@ -276,6 +276,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       else stopChatRealtime();
       if(page==="party")loadParty();else stopPartyRealtime();
       if(page==="guide")loadGuide();
+      if(page==="mh")loadMh();
       saveNav();
     }
     /* v0.33: ingat halaman terakhir agar tidak balik ke Home */
@@ -2186,12 +2187,473 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       return im;
     }
 
+    /* ===== v0.39: Database Monster Hunter (login wajib; data di tabel mh_* Supabase) ===== */
+    const MH_GAMES=[["mhgu","MH Generations Ultimate"],["mhfu","MH Freedom Unite"]];
+    const MH_TABS=[["monster","Monster"],["weapon","Senjata"],["armor","Armor"],["item","Item"],["quest","Quest"],["skill","Skill"]];
+    const MH_WTYPES=["Great Sword","Long Sword","Sword and Shield","Dual Blades","Hammer","Hunting Horn","Lance","Gunlance","Switch Axe","Charge Blade","Insect Glaive","Light Bowgun","Heavy Bowgun","Bow"];
+    const MH_SLOTS=["Head","Body","Arms","Waist","Legs"];
+    const MH_TABLES=["mh_items","mh_monsters","mh_weapons","mh_armor","mh_decorations","mh_skill_trees","mh_skills","mh_equip_skills","mh_recipes","mh_combos","mh_locations","mh_gathering","mh_drops","mh_quests","mh_quest_monsters","mh_quest_rewards","mh_misc"];
+    const MH_TBL={item:"mh_items",deco:"mh_items",weapon:"mh_weapons",armor:"mh_armor",monster:"mh_monsters",quest:"mh_quests",location:"mh_locations",skill:"mh_skill_trees"};
+    let mhGame="mhgu",mhTab="monster",mhQuery="",mhFilter={},mhStack=[],mhTok=0,mhHas=null;
+    const mhCache=new Map();
+    try{const g=localStorage.getItem("alcait_mh_game");if(g==="mhfu"||g==="mhgu")mhGame=g;}catch(e){}
+
+    function mhSafe(q){return String(q||"").replace(/[%,()*_\\]/g," ").trim().slice(0,60);}
+    async function mhRun(q){const r=await q;if(r.error)throw new Error(r.error.message||"query gagal");return r.data||[];}
+    async function mhSb(){return await ensureSupabaseClient();}
+    async function mhNames(kind,ids){
+      const t=MH_TBL[kind];const out=new Map();if(!t)return out;
+      ids=[...new Set(ids.filter(x=>x!=null))];const need=[];
+      ids.forEach(id=>{const k=mhGame+":"+t+":"+id;if(mhCache.has(k))out.set(id,mhCache.get(k));else need.push(id);});
+      if(need.length){
+        const sb=await mhSb();
+        for(let i=0;i<need.length;i+=120){
+          const rows=await mhRun(sb.from(t).select("id,name").eq("game",mhGame).in("id",need.slice(i,i+120)));
+          rows.forEach(r=>{mhCache.set(mhGame+":"+t+":"+r.id,r.name);out.set(r.id,r.name);});
+        }
+      }
+      return out;
+    }
+    function mhLink(kind,id,label){const b=mkBtn(label||("#"+id),"mh-link",()=>mhOpen(kind==="deco"?"item":kind,id));return b;}
+    function mhStars(n){return n>0?"★".repeat(Math.min(n,5)):"–";}
+    function mhSec(title,content,open,count){
+      const d=mk("details","guide-sec");if(open)d.open=true;
+      const s=document.createElement("summary");s.appendChild(document.createTextNode(title));if(count!=null)s.appendChild(mk("span","",String(count)));
+      d.appendChild(s);const b=mk("div","guide-body");b.appendChild(content);d.appendChild(b);return d;
+    }
+    function mhTable(head,rows){
+      const w=mk("div","guide-table-wrap"),t=document.createElement("table"),th=document.createElement("thead"),tr=document.createElement("tr");
+      head.forEach(h=>tr.appendChild(mk("th","",h)));th.appendChild(tr);t.appendChild(th);
+      const tb=document.createElement("tbody");
+      rows.forEach(r=>{const x=document.createElement("tr");r.forEach(c=>{const td=document.createElement("td");if(c instanceof Node)td.appendChild(c);else td.textContent=(c==null||c==="")?"–":String(c);x.appendChild(td);});tb.appendChild(x);});
+      t.appendChild(tb);w.appendChild(t);return w;
+    }
+    function mhStatGrid(pairs){
+      const g=mk("div","mh-stats");
+      pairs.forEach(([l,v])=>{if(v==null||v==="")return;const c=mk("div","mh-stat");c.append(mk("small","",l),mk("b","",String(v)));g.appendChild(c);});
+      return g;
+    }
+    function mhRow(kind,id,title,sub,tag){
+      const b=mk("button","mh-row");b.type="button";
+      const m=mk("div","mh-row-main");m.append(mk("b","",title));if(sub)m.appendChild(mk("small","",sub));
+      b.appendChild(m);if(tag)b.appendChild(mk("span","mh-tag",tag));
+      b.addEventListener("click",()=>mhOpen(kind,id));return b;
+    }
+    function mhNote(t){return mk("p","guide-note",t);}
+    async function mhHasData(){
+      if(mhHas&&mhHas.game===mhGame)return mhHas.v;
+      const sb=await mhSb();
+      const r=await sb.from("mh_monsters").select("id",{count:"exact",head:true}).eq("game",mhGame);
+      mhHas={game:mhGame,v:!r.error&&(r.count||0)>0};return mhHas.v;
+    }
+    async function mhEmptyEl(){
+      const has=await mhHasData();
+      return mhNote(has?"Tidak ada hasil.":(authState.role==="developer"?"Data game ini belum diimpor. Gunakan panel Import di bagian bawah halaman.":"Data game ini belum tersedia."));
+    }
+
+    /* ---- sharpness ---- */
+    const MH_SHARP_COL=["#c0392b","#e67e22","#f1c40f","#27ae60","#2980b9","#ecf0f1","#8e44ad"];
+    function mhSharpBar(vals,label){
+      const sum=vals.reduce((a,b)=>a+b,0),max=Math.max(40,sum);
+      const w=mk("div","mh-sharp");w.appendChild(mk("small","",label));
+      const bar=mk("div","mh-sharp-bar");
+      vals.forEach((v,i)=>{if(v>0){const s=mk("i");s.style.width=(v/max*100)+"%";s.style.background=MH_SHARP_COL[i]||"#999";s.title=String(v);bar.appendChild(s);}});
+      w.appendChild(bar);return w;
+    }
+    function mhSharpEl(w){
+      const box=mk("div","mh-sharps");
+      const parse=s=>String(s).split(/[.\-]/).filter(x=>x!=="").map(Number).filter(n=>!isNaN(n));
+      if(w.game==="mhgu"&&w.sharpness){
+        const names=["Dasar","Handicraft 1","Handicraft 2"];
+        String(w.sharpness).trim().split(/\s+/).forEach((g,i)=>{const v=parse(g);if(v.length)box.appendChild(mhSharpBar(v,names[i]||"Varian "+(i+1)));});
+      }else{
+        if(w.sharpness)box.appendChild(mhSharpBar(parse(w.sharpness),"Dasar"));
+        if(w.data&&w.data.sharpness_plus)box.appendChild(mhSharpBar(parse(w.data.sharpness_plus),"Sharpness +1"));
+      }
+      return box.childNodes.length?box:null;
+    }
+
+    /* ---- shell ---- */
+    function loadMh(){mhStack=[];renderMh();}
+    function renderMh(){
+      const root=document.getElementById("mhBody");if(!root)return;
+      const wrap=mk("div","mh-wrap");
+      wrap.appendChild(mkBtn("← Kembali ke Game","btn btn-outline",()=>openGame("mh")));
+      wrap.appendChild(mk("h1","","Monster Hunter"));
+      const gc=mk("div","guide-roles");
+      MH_GAMES.forEach(([k,l])=>gc.appendChild(mkBtn(l,"guide-role"+(k===mhGame?" active":""),()=>{if(k===mhGame)return;mhGame=k;try{localStorage.setItem("alcait_mh_game",k);}catch(e){}mhHas=null;mhQuery="";mhFilter={};mhStack=[];renderMh();})));
+      const soon=mk("span","guide-role mh-soon","MHP3rd · segera");gc.appendChild(soon);
+      wrap.appendChild(gc);
+      const tc=mk("div","guide-roles mh-tabs");
+      MH_TABS.forEach(([k,l])=>tc.appendChild(mkBtn(l,"guide-role"+(k===mhTab?" active":""),()=>{mhTab=k;mhQuery="";mhFilter={};mhStack=[];renderMh();})));
+      wrap.appendChild(tc);
+      const area=mk("div","mh-area");area.id="mhArea";wrap.appendChild(area);
+      if(authState.role==="developer")wrap.appendChild(mhImportPanel());
+      wrap.appendChild(mk("p","guide-src","Data diambil dari paket sumber komunitas (MHGU/MHFU). Nama dalam bahasa Inggris. Hak cipta game milik Capcom."));
+      root.replaceChildren(wrap);mhRenderArea();
+    }
+    function mhOpen(kind,id){mhStack.push({kind,id});mhRenderArea();window.scrollTo({top:0,behavior:"instant"});}
+    function mhBack(){mhStack.pop();mhRenderArea();}
+    function mhRenderArea(){
+      const area=document.getElementById("mhArea");if(!area)return;
+      const tok=++mhTok;
+      if(mhStack.length){
+        const cur=mhStack[mhStack.length-1];
+        const head=mk("div","mh-detail-head");head.appendChild(mkBtn("← Kembali","btn btn-outline",mhBack));
+        const body=mk("div","mh-detail");body.appendChild(mhNote("Memuat…"));
+        area.replaceChildren(head,body);
+        (MH_DET[cur.kind]||(async()=>mhNote("Data tidak dikenali.")))(cur.id).then(el=>{if(tok===mhTok)body.replaceChildren(el);}).catch(e=>{if(tok===mhTok)body.replaceChildren(mhNote("Gagal memuat: "+(e.message||"coba lagi")));});
+        return;
+      }
+      const bar=mk("div","mh-bar");
+      const inp=mk("input","guide-search");inp.type="search";inp.maxLength=60;inp.placeholder="Cari "+(MH_TABS.find(t=>t[0]===mhTab)||["",""])[1].toLowerCase()+"…";inp.value=mhQuery;inp.setAttribute("aria-label","Cari");
+      let tm=null;inp.addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>{mhQuery=inp.value;mhRenderList(list);},250);});
+      bar.appendChild(inp);
+      const chips=mhFilterChips();if(chips)bar.appendChild(chips);
+      const list=mk("div","mh-listbox");
+      area.replaceChildren(bar,list);mhRenderList(list);
+    }
+    function mhFilterChips(){
+      let opts=null,key="f";
+      if(mhTab==="weapon"){opts=MH_WTYPES.map(x=>[x,x]);key="wtype";}
+      else if(mhTab==="armor"){opts=MH_SLOTS.map(x=>[x,x]);key="slot";}
+      else if(mhTab==="item"&&mhGame==="mhgu"){opts=[["Materials","Material"],["Decoration","Dekorasi"],["_none","Lainnya"]];key="type";}
+      else if(mhTab==="quest"){opts=mhGame==="mhgu"?[["Village","Village"],["Guild","Guild"],["Permit","Permit"],["Event","Event"],["Arena","Arena"]]:[["Village","Village"],["Guild","Guild"]];key="hub";}
+      if(!opts)return null;
+      const c=mk("div","guide-cats");
+      c.appendChild(mkBtn("Semua","guide-role"+(!mhFilter[key]?" active":""),()=>{mhFilter={};mhRenderArea();}));
+      opts.forEach(([v,l])=>c.appendChild(mkBtn(l,"guide-role"+(mhFilter[key]===v?" active":""),()=>{mhFilter={[key]:v};mhRenderArea();})));
+      return c;
+    }
+    async function mhPaged(list,tok,fetchPage,rowFn){
+      const PAGE=40;let off=0;
+      const items=mk("div","mh-list"),more=mkBtn("Muat lagi","btn btn-outline",()=>go());more.hidden=true;
+      list.replaceChildren(items,more);
+      async function go(){
+        more.disabled=true;
+        try{
+          const rows=await fetchPage(off,PAGE+1);if(tok!==mhTok)return;
+          rows.slice(0,PAGE).forEach(r=>items.appendChild(rowFn(r)));off+=Math.min(rows.length,PAGE);more.hidden=rows.length<=PAGE;
+          if(!off)items.appendChild(await mhEmptyEl());
+        }catch(e){items.appendChild(mhNote("Gagal memuat: "+(e.message||"coba lagi")));}
+        more.disabled=false;
+      }
+      await go();
+    }
+    async function mhAll(key,build){
+      const k=mhGame+":all:"+key;if(!mhCache.has(k)){const sb=await mhSb();mhCache.set(k,await build(sb));}return mhCache.get(k);
+    }
+    async function mhRenderList(list){
+      const tok=mhTok;const q=mhSafe(mhQuery),ql=q.toLowerCase();
+      list.replaceChildren(mhNote("Memuat…"));
+      try{
+        const sb=await mhSb();
+        if(mhTab==="monster"){
+          const all=await mhAll("monster",s=>mhRun(s.from("mh_monsters").select("id,name,name_ja,name_es,class,hp,ecology").eq("game",mhGame).order("name")));
+          if(tok!==mhTok)return;
+          const rows=all.filter(m=>!ql||[m.name,m.name_ja,m.name_es].some(x=>x&&x.toLowerCase().includes(ql)));
+          const box=mk("div","mh-list");rows.forEach(m=>box.appendChild(mhRow("monster",m.id,m.name,[m.name_ja,m.ecology,m.hp?"HP dasar "+m.hp:""].filter(Boolean).join(" · "),m.class)));
+          if(!rows.length)box.appendChild(await mhEmptyEl());list.replaceChildren(box);return;
+        }
+        if(mhTab==="skill"){
+          const all=await mhAll("skill",s=>mhRun(s.from("mh_skill_trees").select("id,name,name_ja,category").eq("game",mhGame).order("name")));
+          if(tok!==mhTok)return;
+          const rows=all.filter(m=>!ql||[m.name,m.name_ja].some(x=>x&&x.toLowerCase().includes(ql)));
+          const box=mk("div","mh-list");rows.forEach(m=>box.appendChild(mhRow("skill",m.id,m.name,m.name_ja,m.category)));
+          if(!rows.length)box.appendChild(await mhEmptyEl());list.replaceChildren(box);return;
+        }
+        const nameLike=qq=>q?qq.ilike("name","%"+q+"%"):qq;
+        if(mhTab==="weapon"){
+          await mhPaged(list,tok,(o,n)=>{
+            let s=sb.from("mh_weapons").select("id,name,wtype,rarity,attack,element,element_val,slots,is_final").eq("game",mhGame);
+            if(mhFilter.wtype)s=s.eq("wtype",mhFilter.wtype);s=nameLike(s);
+            return mhRun(s.order("rarity",{ascending:false,nullsFirst:false}).order("attack",{ascending:false,nullsFirst:false}).order("id").range(o,o+n-1));
+          },w=>mhRow("weapon",w.id,w.name,[w.wtype,"Atk "+(w.attack??"?"),w.element?w.element+(w.element_val?" "+w.element_val:""):"",w.slots?w.slots+" slot":""].filter(Boolean).join(" · "),w.rarity!=null?"R"+w.rarity:""));
+        }else if(mhTab==="armor"){
+          await mhPaged(list,tok,(o,n)=>{
+            let s=sb.from("mh_armor").select("id,name,slot,set_name,rarity,defense,slots,hunter_type").eq("game",mhGame);
+            if(mhFilter.slot)s=s.eq("slot",mhFilter.slot);s=nameLike(s);
+            return mhRun(s.order("rarity",{ascending:false,nullsFirst:false}).order("defense",{ascending:false,nullsFirst:false}).order("id").range(o,o+n-1));
+          },a=>mhRow("armor",a.id,a.name,[a.slot,a.set_name,"Def "+(a.defense??"?"),a.slots?a.slots+" slot":"",a.hunter_type&&a.hunter_type!=="Both"?a.hunter_type:""].filter(Boolean).join(" · "),a.rarity!=null?"R"+a.rarity:""));
+        }else if(mhTab==="item"){
+          await mhPaged(list,tok,(o,n)=>{
+            let s=sb.from("mh_items").select("id,name,type,rarity,buy,sell").eq("game",mhGame);
+            if(mhFilter.type==="_none")s=s.is("type",null);else if(mhFilter.type)s=s.eq("type",mhFilter.type);s=nameLike(s);
+            return mhRun(s.order("name").order("id").range(o,o+n-1));
+          },i=>mhRow("item",i.id,i.name,[i.type,i.sell?"Jual "+i.sell+"z":""].filter(Boolean).join(" · "),i.rarity!=null?"R"+i.rarity:""));
+        }else if(mhTab==="quest"){
+          await mhPaged(list,tok,(o,n)=>{
+            let s=sb.from("mh_quests").select("id,name,hub,rank,stars,qtype,goal_type").eq("game",mhGame);
+            if(mhFilter.hub)s=s.eq("hub",mhFilter.hub);s=nameLike(s);
+            return mhRun(s.order("hub").order("stars",{ascending:true,nullsFirst:true}).order("id").range(o,o+n-1));
+          },x=>mhRow("quest",x.id,x.name,[x.hub,x.rank,x.stars?x.stars+"★":"",x.goal_type].filter(Boolean).join(" · "),""));
+        }
+      }catch(e){if(tok===mhTok)list.replaceChildren(mhNote("Gagal memuat: "+(e.message||"coba lagi")));}
+    }
+
+    /* ---- detail ---- */
+    function mhHead(name,sub){const h=mk("div","mh-title");h.appendChild(mk("h2","",name));if(sub)h.appendChild(mk("p","guide-src",sub));return h;}
+    function mhRecipeEl(rows){
+      const groups=new Map();rows.forEach(r=>{const k=(r.recipe_type||"Bahan")+(r.variant>1?" "+r.variant:"");if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);});
+      return groups;
+    }
+    async function mhRecipeSection(kind,id,title){
+      const sb=await mhSb();
+      const rows=await mhRun(sb.from("mh_recipes").select("item_id,item_kind,qty,recipe_type,variant").eq("game",mhGame).eq("kind",kind).eq("target_id",id).order("recipe_type").order("variant"));
+      if(!rows.length)return null;
+      const byK={};rows.forEach(r=>{(byK[r.item_kind]=byK[r.item_kind]||[]).push(r.item_id);});
+      const maps={};for(const k of Object.keys(byK))maps[k]=await mhNames(k,byK[k]);
+      const box=mk("div","drop-list");
+      mhRecipeEl(rows).forEach((arr,k)=>{
+        const g=mk("div","drop-row");g.appendChild(mk("b","",k));
+        const l=mk("div","mh-chips");arr.forEach(r=>{const nm=(maps[r.item_kind]||new Map()).get(r.item_id)||("#"+r.item_id);const c=mk("span","mh-chip");c.appendChild(mhLink(r.item_kind,r.item_id,nm));c.appendChild(document.createTextNode(" ×"+r.qty));l.appendChild(c);});
+        g.appendChild(l);box.appendChild(g);
+      });
+      return mhSec(title||"Bahan",box,true,rows.length);
+    }
+    async function mhSkillLines(kind,id){
+      const sb=await mhSb();
+      const rows=await mhRun(sb.from("mh_equip_skills").select("tree_id,points").eq("game",mhGame).eq("kind",kind).eq("item_id",id).order("points",{ascending:false}));
+      if(!rows.length)return null;
+      const nm=await mhNames("skill",rows.map(r=>r.tree_id));
+      const l=mk("div","mh-chips");rows.forEach(r=>{const c=mk("span","mh-chip");c.appendChild(mhLink("skill",r.tree_id,nm.get(r.tree_id)||("#"+r.tree_id)));c.appendChild(document.createTextNode(" "+(r.points>0?"+":"")+r.points));l.appendChild(c);});
+      return mhSec("Skill",l,true,rows.length);
+    }
+    const MH_ITEM_FX={flash:"Flash Bomb",time_flash:"Durasi flash (dtk)",sonic_normal:"Sonic Bomb (normal)",sonic_enraged:"Sonic Bomb (marah)",shock:"Shock Trap",time_shock:"Durasi shock (dtk)",pitfall_normal:"Pitfall (normal)",pitfall_enraged:"Pitfall (marah)",time_pitfall_unseen:"Pitfall tak terlihat (dtk)",time_pitfall_normal:"Durasi pitfall (dtk)",time_pitfall_enraged:"Durasi pitfall marah (dtk)",meat:"Daging beracun",dung:"Dung Bomb"};
+    const MH_DET={
+      async monster(id){
+        const sb=await mhSb();
+        const m=(await mhRun(sb.from("mh_monsters").select("*").eq("game",mhGame).eq("id",id).limit(1)))[0];
+        if(!m)return mhNote("Monster tidak ditemukan.");
+        const d=m.data||{},box=mk("div","mh-detail-in");
+        box.appendChild(mhHead(m.name,[m.name_ja,m.name_es&&m.name_es!==m.name?m.name_es:"",m.ecology].filter(Boolean).join(" · ")));
+        box.appendChild(mhStatGrid([["Kelas",m.class],["HP dasar",m.hp],["Emas (min)",d.golden&&d.golden.golden_smallest_min],["Emas (maks)",d.golden&&d.golden.golden_largest_max]]));
+        if(m.descr)box.appendChild(mk("p","mh-descr",m.descr));
+        if(d.weakness&&d.weakness.length){
+          const t1=mhTable(["Kondisi","Api","Air","Petir","Es","Naga"],d.weakness.map(w=>[w.state,mhStars(w.fire),mhStars(w.water),mhStars(w.thunder),mhStars(w.ice),mhStars(w.dragon)]));
+          const t2=mhTable(["Kondisi","Racun","Lumpuh","Tidur","Pitfall","Shock","Flash","Sonic","Dung","Daging"],d.weakness.map(w=>[w.state,mhStars(w.poison),mhStars(w.paralysis),mhStars(w.sleep),mhStars(w.pitfall_trap),mhStars(w.shock_trap),mhStars(w.flash_bomb),mhStars(w.sonic_bomb),mhStars(w.dung_bomb),mhStars(w.meat)]));
+          const w=mk("div");w.append(t1,t2);box.appendChild(mhSec("Kelemahan",w,true));
+        }
+        if(d.damage&&d.damage.length)box.appendChild(mhSec("Hitzone (damage %)",mhTable(["Bagian","Tebas","Tumbuk","Tembak","Api","Air","Es","Petir","Naga"].concat(mhGame==="mhgu"?["KO"]:[]),d.damage.map(x=>[x.body_part||x.part,x.cut,x.impact,x.shot,x.fire,x.water,x.ice,x.thunder,x.dragon].concat(mhGame==="mhgu"?[x.ko]:[]))),true,d.damage.length));
+        if(d.status&&d.status.length)box.appendChild(mhSec("Status abnormal",mhTable(["Status","Awal","Naik","Maks","Durasi","Damage"],d.status.map(s=>[s.status,s.initial,s.increase,s.max,s.duration,s.damage])),false,d.status.length));
+        if(d.ailments&&d.ailments.length){const l=mk("div","mh-chips");d.ailments.forEach(a=>l.appendChild(mk("span","mh-chip",a)));box.appendChild(mhSec("Serangan status",l,false,d.ailments.length));}
+        if(d.item_effects&&Object.keys(d.item_effects).length){
+          box.appendChild(mhSec("Efek item",mhStatGrid(Object.entries(d.item_effects).map(([k,v])=>[MH_ITEM_FX[k]||k,k.startsWith("time")?v:(v==="1"?"Ya":v==="0"?"Tidak":v)])),false));
+        }
+        if(d.habitat&&d.habitat.length){
+          const nm=await mhNames("location",d.habitat.map(h=>h.location_id));
+          box.appendChild(mhSec("Habitat",mhTable(["Lokasi","Mulai","Jalur","Istirahat"],d.habitat.map(h=>[nm.get(h.location_id)||("#"+h.location_id),h.start,h.move,h.rest])),false,d.habitat.length));
+        }
+        const dr=await mhRun(sb.from("mh_drops").select("item_id,cond,rank,qty,pct").eq("game",mhGame).eq("monster_id",id).order("rank").order("cond").order("pct",{ascending:false}));
+        if(dr.length){
+          const nm=await mhNames("item",dr.map(r=>r.item_id));
+          const groups=new Map();dr.forEach(r=>{const k=[r.rank,r.cond].filter(Boolean).join(" · ")||"Drop";if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);});
+          const wrap=mk("div","drop-list");
+          groups.forEach((arr,k)=>{const g=mk("div","drop-row");g.appendChild(mk("b","",k));const l=mk("div","mh-lines");arr.forEach(r=>{const line=mk("div","drop-line");line.appendChild(mhLink("item",r.item_id,nm.get(r.item_id)||("#"+r.item_id)));line.appendChild(mk("span","drop-rate",(r.qty&&r.qty>1?"×"+r.qty+" · ":"")+(r.pct!=null?r.pct+"%":"")));l.appendChild(line);});g.appendChild(l);wrap.appendChild(g);});
+          box.appendChild(mhSec("Drop & carve",wrap,true,dr.length));
+        }
+        const qm=await mhRun(sb.from("mh_quest_monsters").select("quest_id,flags").eq("game",mhGame).eq("monster_id",id).limit(150));
+        if(qm.length){
+          const qs=await mhRun(sb.from("mh_quests").select("id,name,hub,rank,stars").eq("game",mhGame).in("id",qm.map(x=>x.quest_id)).order("hub").order("stars").order("id"));
+          const l=mk("div","mh-list");qs.forEach(q=>l.appendChild(mhRow("quest",q.id,q.name,[q.hub,q.rank,q.stars?q.stars+"★":""].filter(Boolean).join(" · "),"")));
+          box.appendChild(mhSec("Quest",l,false,qs.length));
+        }
+        return box;
+      },
+      async weapon(id){
+        const sb=await mhSb();
+        const w=(await mhRun(sb.from("mh_weapons").select("*").eq("game",mhGame).eq("id",id).limit(1)))[0];
+        if(!w)return mhNote("Senjata tidak ditemukan.");
+        const box=mk("div","mh-detail-in");
+        box.appendChild(mhHead(w.name,[w.wtype,w.rarity!=null?"Rarity "+w.rarity:"",w.is_final?"Bentuk akhir":""].filter(Boolean).join(" · ")));
+        const dd=w.data||{};
+        const extra=[];Object.entries(dd).forEach(([k,v])=>{if(k==="bow"||k==="bowgun"||k==="sharpness_plus"||k==="tree_depth"||typeof v==="object")return;if(v===false||v==="")return;extra.push([k.replace(/_/g," "),v===true?"Ya":v]);});
+        box.appendChild(mhStatGrid([["Attack",w.attack],["Attack maks",w.max_attack||null],["Element",w.element?w.element+(w.element_val?" "+w.element_val:""):null],["Element 2",w.element2?w.element2+(w.element2_val?" "+w.element2_val:""):null],["Affinity",w.affinity!=null&&w.affinity!==0?w.affinity+"%":null],["Defense",w.defense||null],["Slot",w.slots||null],["Harga",w.price?w.price+"z":null],["Biaya upgrade",w.upgrade_cost?w.upgrade_cost+"z":null]].concat(extra.slice(0,12))));
+        const sh=mhSharpEl(w);if(sh)box.appendChild(mhSec("Sharpness",sh,true));
+        if(dd.bow||dd.bowgun){const o=dd.bow||dd.bowgun;box.appendChild(mhSec(dd.bow?"Busur: coating & charge":"Bowgun: amunisi",mhStatGrid(Object.entries(o).map(([k,v])=>[k.replace(/_/g," "),v])),false));}
+        if(w.descr)box.appendChild(mk("p","mh-descr",w.descr));
+        const rs=await mhRecipeSection("weapon",id,"Bahan pembuatan & upgrade");if(rs)box.appendChild(rs);
+        const chain=[];let cur=w;
+        for(let i=0;i<14&&cur&&cur.parent_id;i++){const p=(await mhRun(sb.from("mh_weapons").select("id,name,attack,rarity,parent_id").eq("game",mhGame).eq("id",cur.parent_id).limit(1)))[0];if(!p)break;chain.unshift(p);cur=p;}
+        const kids=await mhRun(sb.from("mh_weapons").select("id,name,attack,rarity").eq("game",mhGame).eq("parent_id",id).order("attack",{ascending:false,nullsFirst:false}).order("id").limit(40));
+        if(chain.length||kids.length){
+          const t=mk("div","mh-list");
+          if(chain.length){t.appendChild(mk("p","guide-h","Asal (dari awal)"));chain.forEach(p=>t.appendChild(mhRow("weapon",p.id,p.name,"Atk "+(p.attack??"?"),p.rarity!=null?"R"+p.rarity:"")));}
+          if(kids.length){t.appendChild(mk("p","guide-h","Bisa di-upgrade ke"));kids.forEach(p=>t.appendChild(mhRow("weapon",p.id,p.name,"Atk "+(p.attack??"?"),p.rarity!=null?"R"+p.rarity:"")));}
+          box.appendChild(mhSec("Pohon upgrade",t,true,chain.length+kids.length));
+        }
+        return box;
+      },
+      async armor(id){
+        const sb=await mhSb();
+        const a=(await mhRun(sb.from("mh_armor").select("*").eq("game",mhGame).eq("id",id).limit(1)))[0];
+        if(!a)return mhNote("Armor tidak ditemukan.");
+        const box=mk("div","mh-detail-in");
+        box.appendChild(mhHead(a.name,[a.slot,a.set_name,a.rarity!=null?"Rarity "+a.rarity:"",a.rank].filter(Boolean).join(" · ")));
+        box.appendChild(mhStatGrid([["Defense",a.defense],["Defense maks",a.max_defense],["Slot",a.slots||null],["Tipe",a.hunter_type],["Gender",a.gender],["Harga",a.price?a.price+"z":null],["Api",a.fire_res],["Air",a.water_res],["Petir",a.thunder_res],["Es",a.ice_res],["Naga",a.dragon_res]]));
+        if(a.descr)box.appendChild(mk("p","mh-descr",a.descr));
+        const sk=await mhSkillLines("armor",id);if(sk)box.appendChild(sk);
+        const rs=await mhRecipeSection("armor",id,"Bahan pembuatan");if(rs)box.appendChild(rs);
+        if(a.set_id!=null){
+          const sib=await mhRun(sb.from("mh_armor").select("id,name,slot,defense").eq("game",mhGame).eq("set_id",a.set_id).order("id").limit(30));
+          if(sib.length>1){const l=mk("div","mh-list");sib.forEach(p=>l.appendChild(mhRow("armor",p.id,p.name,p.slot+" · Def "+(p.defense??"?"),p.id===id?"ini":"")));box.appendChild(mhSec("Set: "+(a.set_name||a.set_id),l,true,sib.length));}
+        }
+        return box;
+      },
+      async item(id){
+        const sb=await mhSb();
+        const it=(await mhRun(sb.from("mh_items").select("*").eq("game",mhGame).eq("id",id).limit(1)))[0];
+        if(!it)return mhNote("Item tidak ditemukan.");
+        const box=mk("div","mh-detail-in");
+        box.appendChild(mhHead(it.name,[it.name_ja,it.type,it.sub_type].filter(Boolean).join(" · ")));
+        const deco=(await mhRun(sb.from("mh_decorations").select("slots").eq("game",mhGame).eq("id",id).limit(1)))[0];
+        box.appendChild(mhStatGrid([["Rarity",it.rarity],["Maks dibawa",it.carry||null],["Beli",it.buy?it.buy+"z":null],["Jual",it.sell?it.sell+"z":null],["Slot dekorasi",deco?deco.slots:null]]));
+        if(it.descr)box.appendChild(mk("p","mh-descr",it.descr));
+        if(deco){const sk=await mhSkillLines("deco",id);if(sk)box.appendChild(sk);const rs=await mhRecipeSection("deco",id,"Bahan pembuatan");if(rs)box.appendChild(rs);}
+        const [dr,ga,qr,cb1,cb2,us]=await Promise.all([
+          mhRun(sb.from("mh_drops").select("monster_id,cond,rank,qty,pct").eq("game",mhGame).eq("item_id",id).order("pct",{ascending:false}).limit(80)),
+          mhRun(sb.from("mh_gathering").select("location_id,area,site,rank,qty,qty_min,pct").eq("game",mhGame).eq("item_id",id).order("pct",{ascending:false}).limit(80)),
+          mhRun(sb.from("mh_quest_rewards").select("quest_id,slot,pct,qty").eq("game",mhGame).eq("item_id",id).order("pct",{ascending:false}).limit(60)),
+          mhRun(sb.from("mh_combos").select("a_id,b_id,qty_min,qty_max,pct,ctype").eq("game",mhGame).eq("result_id",id).limit(20)),
+          mhRun(sb.from("mh_combos").select("result_id,a_id,b_id,pct").eq("game",mhGame).or("a_id.eq."+id+",b_id.eq."+id).limit(30)),
+          mhRun(sb.from("mh_recipes").select("kind,target_id,qty,recipe_type").eq("game",mhGame).eq("item_id",id).limit(80))
+        ]);
+        if(dr.length){const nm=await mhNames("monster",dr.map(r=>r.monster_id));const l=mk("div","mh-lines");dr.forEach(r=>{const line=mk("div","drop-line");const left=mk("span");left.appendChild(mhLink("monster",r.monster_id,nm.get(r.monster_id)||("#"+r.monster_id)));left.appendChild(mk("small","",[" ",r.rank,r.cond].filter(Boolean).join(" · ")));line.append(left,mk("span","drop-rate",(r.qty>1?"×"+r.qty+" · ":"")+(r.pct!=null?r.pct+"%":"")));l.appendChild(line);});box.appendChild(mhSec("Drop dari monster",l,true,dr.length));}
+        if(ga.length){const nm=await mhNames("location",ga.map(r=>r.location_id));box.appendChild(mhSec("Tempat mengambil",mhTable(["Lokasi","Area","Jenis","Rank","Jumlah","%"],ga.map(r=>[nm.get(r.location_id)||("#"+r.location_id),r.area,r.site,r.rank,r.qty_min&&r.qty_min!==r.qty?r.qty_min+"–"+r.qty:r.qty,r.pct])),false,ga.length));}
+        if(qr.length){const nm=await mhNames("quest",qr.map(r=>r.quest_id));const l=mk("div","mh-lines");qr.forEach(r=>{const line=mk("div","drop-line");const left=mk("span");left.appendChild(mhLink("quest",r.quest_id,nm.get(r.quest_id)||("#"+r.quest_id)));left.appendChild(mk("small","",r.slot?" · "+r.slot:""));line.append(left,mk("span","drop-rate",(r.qty>1?"×"+r.qty+" · ":"")+(r.pct!=null?r.pct+"%":"")));l.appendChild(line);});box.appendChild(mhSec("Hadiah quest",l,false,qr.length));}
+        if(cb1.length||cb2.length){
+          const ids=[];cb1.forEach(c=>{ids.push(c.a_id,c.b_id);});cb2.forEach(c=>{ids.push(c.result_id,c.a_id,c.b_id);});const nm=await mhNames("item",ids);const l=mk("div","mh-lines");
+          const nmOf=x=>nm.get(x)||("#"+x);
+          cb1.forEach(c=>{const line=mk("div","drop-line");const left=mk("span","","Dibuat dari ");left.appendChild(mhLink("item",c.a_id,nmOf(c.a_id)));if(c.b_id){left.appendChild(document.createTextNode(" + "));left.appendChild(mhLink("item",c.b_id,nmOf(c.b_id)));}line.append(left,mk("span","drop-rate",(c.pct!=null?c.pct+"%":"")));l.appendChild(line);});
+          cb2.forEach(c=>{const line=mk("div","drop-line");const left=mk("span","","Menjadi ");left.appendChild(mhLink("item",c.result_id,nmOf(c.result_id)));line.append(left,mk("span","drop-rate",(c.pct!=null?c.pct+"%":"")));l.appendChild(line);});
+          box.appendChild(mhSec("Kombinasi",l,false,cb1.length+cb2.length));
+        }
+        if(us.length){
+          const byK={};us.forEach(r=>{(byK[r.kind]=byK[r.kind]||[]).push(r.target_id);});const maps={};for(const k of Object.keys(byK))maps[k]=await mhNames(k,byK[k]);
+          const l=mk("div","mh-chips");const seen=new Set();us.forEach(r=>{const key=r.kind+":"+r.target_id;if(seen.has(key))return;seen.add(key);const c=mk("span","mh-chip");c.appendChild(mhLink(r.kind,r.target_id,(maps[r.kind]||new Map()).get(r.target_id)||("#"+r.target_id)));c.appendChild(document.createTextNode(" ×"+r.qty));l.appendChild(c);});
+          box.appendChild(mhSec("Dipakai untuk membuat",l,false,seen.size));
+        }
+        return box;
+      },
+      async quest(id){
+        const sb=await mhSb();
+        const q=(await mhRun(sb.from("mh_quests").select("*").eq("game",mhGame).eq("id",id).limit(1)))[0];
+        if(!q)return mhNote("Quest tidak ditemukan.");
+        const d=q.data||{},box=mk("div","mh-detail-in");
+        box.appendChild(mhHead(q.name,[q.hub,q.rank,q.stars?q.stars+"★":"",q.qtype].filter(Boolean).join(" · ")));
+        box.appendChild(mhStatGrid([["Tujuan",q.goal],["Jenis tujuan",q.goal_type],["Waktu",q.time_limit?q.time_limit+" menit":null],["Biaya",q.fee?q.fee+"z":null],["Hadiah",q.reward?q.reward+"z":null],["HRP",q.hrp||null],["Siang/malam",q.daytime],["Klien",q.client],["Sub-tujuan",d.sub_goal&&d.sub_goal!=="None"?d.sub_goal:null],["Hadiah sub",d.sub_reward&&d.sub_reward!=="0"?d.sub_reward+"z":null]]));
+        if(q.descr)box.appendChild(mk("p","mh-descr",q.descr));
+        const [qm,rw,sp,lc]=await Promise.all([
+          mhRun(sb.from("mh_quest_monsters").select("monster_id,flags").eq("game",mhGame).eq("quest_id",id)),
+          mhRun(sb.from("mh_quest_rewards").select("item_id,slot,pct,qty").eq("game",mhGame).eq("quest_id",id).order("slot").order("pct",{ascending:false})),
+          mhGame==="mhfu"?mhRun(sb.from("mh_misc").select("data").eq("game",mhGame).eq("kind","quest_supply").filter("data->>quest_id","eq",String(id)).limit(30)):Promise.resolve([]),
+          q.location_id!=null?mhNames("location",[q.location_id]):Promise.resolve(new Map())
+        ]);
+        if(q.location_id!=null)box.insertBefore(mhStatGrid([["Lokasi",lc.get(q.location_id)||("#"+q.location_id)]]),box.childNodes[2]||null);
+        if(qm.length){const nm=await mhNames("monster",qm.map(x=>x.monster_id));const l=mk("div","mh-chips");qm.forEach(x=>{const c=mk("span","mh-chip");c.appendChild(mhLink("monster",x.monster_id,nm.get(x.monster_id)||("#"+x.monster_id)));if(x.flags)c.appendChild(document.createTextNode(" ("+x.flags+")"));l.appendChild(c);});box.appendChild(mhSec("Monster target",l,true,qm.length));}
+        if(rw.length){const nm=await mhNames("item",rw.map(x=>x.item_id));const g=new Map();rw.forEach(r=>{const k=r.slot||"Hadiah";if(!g.has(k))g.set(k,[]);g.get(k).push(r);});const wrap=mk("div","drop-list");g.forEach((arr,k)=>{const row=mk("div","drop-row");row.appendChild(mk("b","",k));const l=mk("div","mh-lines");arr.forEach(r=>{const line=mk("div","drop-line");line.appendChild(mhLink("item",r.item_id,nm.get(r.item_id)||("#"+r.item_id)));line.appendChild(mk("span","drop-rate",(r.qty>1?"×"+r.qty+" · ":"")+(r.pct!=null?r.pct+"%":"")));l.appendChild(line);});row.appendChild(l);wrap.appendChild(row);});box.appendChild(mhSec("Hadiah",wrap,true,rw.length));}
+        if(sp.length){const ids=sp.map(x=>x.data.item_id);const nm=await mhNames("item",ids);const l=mk("div","mh-chips");sp.forEach(x=>{const c=mk("span","mh-chip");c.appendChild(mhLink("item",x.data.item_id,nm.get(x.data.item_id)||("#"+x.data.item_id)));c.appendChild(document.createTextNode(" ×"+x.data.qty));l.appendChild(c);});box.appendChild(mhSec("Supply box",l,false,sp.length));}
+        return box;
+      },
+      async skill(id){
+        const sb=await mhSb();
+        const t=(await mhRun(sb.from("mh_skill_trees").select("*").eq("game",mhGame).eq("id",id).limit(1)))[0];
+        if(!t)return mhNote("Skill tidak ditemukan.");
+        const box=mk("div","mh-detail-in");
+        box.appendChild(mhHead(t.name,[t.name_ja,t.category].filter(Boolean).join(" · ")));
+        const sk=await mhRun(sb.from("mh_skills").select("name,points,descr").eq("game",mhGame).eq("tree_id",id).order("points"));
+        if(sk.length)box.appendChild(mhSec("Tingkat skill",mhTable(["Poin","Skill","Efek"],sk.map(s=>[s.points,s.name,s.descr])),true,sk.length));
+        const eq=await mhRun(sb.from("mh_equip_skills").select("kind,item_id,points").eq("game",mhGame).eq("tree_id",id).order("points",{ascending:false}).limit(80));
+        for(const [k,label] of [["deco","Dekorasi"],["armor","Armor dengan skill ini"]]){
+          const arr=eq.filter(e=>e.kind===k);if(!arr.length)continue;
+          const nm=await mhNames(k,arr.map(e=>e.item_id));const l=mk("div","mh-chips");
+          arr.forEach(e=>{const c=mk("span","mh-chip");c.appendChild(mhLink(k,e.item_id,nm.get(e.item_id)||("#"+e.item_id)));c.appendChild(document.createTextNode(" "+(e.points>0?"+":"")+e.points));l.appendChild(c);});
+          box.appendChild(mhSec(label,l,k==="deco",arr.length));
+        }
+        return box;
+      }
+    };
+
+    /* ---- Import data (developer) ---- */
+    async function mhReadFile(file){
+      const buf=await file.arrayBuffer(),u8=new Uint8Array(buf);let text;
+      if(u8[0]===0x1f&&u8[1]===0x8b){
+        if(typeof DecompressionStream==="undefined")throw new Error("Browser belum mendukung file .gz. Pakai Chrome atau Safari terbaru.");
+        text=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+      }else text=new TextDecoder().decode(u8);
+      const j=JSON.parse(text);
+      if(!j||j.v!==1||!["mhgu","mhfu","mhp3"].includes(j.game)||!j.tables||typeof j.tables!=="object")throw new Error("Format file tidak dikenali.");
+      return j;
+    }
+    async function mhImport(j,onProg,ctl){
+      const sb=await mhSb(),BATCH=800;
+      for(const t of MH_TABLES){
+        const rows=j.tables[t]||[];
+        if(ctl.cancel)throw new Error("Dibatalkan.");
+        onProg(t,0,rows.length,"hapus data lama");
+        const del=await sb.from(t).delete().eq("game",j.game);
+        if(del.error)throw new Error(t+": "+del.error.message);
+        for(let i=0;i<rows.length;i+=BATCH){
+          if(ctl.cancel)throw new Error("Dibatalkan.");
+          const chunk=rows.slice(i,i+BATCH).map(r=>Object.assign({},r,{game:j.game}));
+          let r=await sb.from(t).insert(chunk);
+          if(r.error){await new Promise(z=>setTimeout(z,800));r=await sb.from(t).insert(chunk);}
+          if(r.error)throw new Error(t+": "+r.error.message);
+          onProg(t,Math.min(i+BATCH,rows.length),rows.length,"mengunggah");
+        }
+        onProg(t,rows.length,rows.length,"selesai");
+      }
+      const out=[];
+      for(const t of MH_TABLES){const r=await sb.from(t).select("game",{count:"exact",head:true}).eq("game",j.game);out.push([t,(j.tables[t]||[]).length,r.error?"?":r.count]);}
+      return out;
+    }
+    function mhImportPanel(){
+      const d=mk("details","guide-sec mh-import");
+      d.appendChild(Object.assign(document.createElement("summary"),{textContent:"Import data (developer)"}));
+      const b=mk("div","guide-body");d.appendChild(b);
+      b.appendChild(mhNote("Pilih file mh_mhgu.json.gz atau mh_mhfu.json.gz. Data game tersebut akan diganti seluruhnya. File jangan disimpan di repo GitHub."));
+      const inp=mk("input");inp.type="file";inp.accept=".gz,.json,application/gzip,application/json";
+      const info=mk("p","guide-src",""),prog=mk("div","mh-prog"),bar=mk("i");prog.appendChild(bar);prog.hidden=true;
+      const log=mk("div","mh-lines");
+      const go=mkBtn("Mulai impor","btn btn-primary",()=>{});go.disabled=true;
+      const stop=mkBtn("Batalkan","btn btn-outline",()=>{});stop.hidden=true;
+      let data=null,ctl=null;
+      inp.addEventListener("change",async()=>{
+        data=null;go.disabled=true;log.replaceChildren();info.textContent="";
+        if(!inp.files[0])return;
+        try{
+          data=await mhReadFile(inp.files[0]);
+          const n=MH_TABLES.reduce((a,t)=>a+(data.tables[t]||[]).length,0);
+          info.textContent="Game: "+data.game.toUpperCase()+" · "+n.toLocaleString("id-ID")+" baris di "+MH_TABLES.filter(t=>(data.tables[t]||[]).length).length+" tabel. Siap diimpor.";go.disabled=false;
+        }catch(e){info.textContent="Gagal membaca file: "+(e.message||"");}
+      });
+      go.addEventListener("click",async()=>{
+        if(!data)return;
+        go.disabled=true;inp.disabled=true;stop.hidden=false;prog.hidden=false;bar.style.width="0%";log.replaceChildren();
+        ctl={cancel:false};stop.onclick=()=>{ctl.cancel=true;};
+        const total=MH_TABLES.reduce((a,t)=>a+(data.tables[t]||[]).length,0)||1;const done={};
+        try{
+          const res=await mhImport(data,(t,cur,tot,st)=>{
+            done[t]=cur;const sum=MH_TABLES.reduce((a,x)=>a+(done[x]||0),0);bar.style.width=Math.min(100,sum/total*100)+"%";
+            info.textContent=t+": "+cur.toLocaleString("id-ID")+" / "+tot.toLocaleString("id-ID")+" ("+st+")";
+          },ctl);
+          info.textContent="Impor selesai.";bar.style.width="100%";
+          res.forEach(([t,exp,got])=>{const l=mk("div","drop-line");l.append(mk("span","",t),mk("span","drop-rate",(got===exp?"✓ ":"⚠ ")+got+" / "+exp));log.appendChild(l);});
+          mhCache.clear();mhHas=null;showToast("Impor data "+data.game.toUpperCase()+" selesai.");
+        }catch(e){info.textContent="Impor berhenti: "+(e.message||"error")+". Jalankan lagi untuk mengulang (data game ini akan diganti lagi).";}
+        inp.disabled=false;go.disabled=false;stop.hidden=true;
+      });
+      const acts=mk("div","form-actions");acts.append(go,stop);
+      b.append(inp,info,prog,acts,log);
+      return d;
+    }
+
     /* ===== Home: pilihan game ===== */
     const GAMES=[
       {key:"alchemia",name:"Alchemia Story",icon:"⚗",img:"alchemia-story-web-icon",on:true,desc:"Guide, party finder, dan chat komunitas.",tools:[["guide","📖","Guide","Boss, item, drop, dan rune."],["party","⚔","Party Finder","Cari atau buat party run."],["global-chat","💬","Global Chat","Ngobrol dengan pemain lain."]]},
       {key:"minecraft",name:"Minecraft",icon:"⛏",img:"minecraft-web-icon",desc:"Dalam rancangan."},
       {key:"roblox",name:"Roblox",icon:"▣",img:"roblox-web-icon",desc:"Dalam rancangan."},
-      {key:"mh",name:"Monster Hunter",icon:"⚔",img:"monster-hunter-web-icon",desc:"Dalam rancangan."}
+      {key:"mh",name:"Monster Hunter",icon:"⚔",img:"monster-hunter-web-icon",on:true,desc:"Database monster, senjata, armor, item, quest, dan skill.",tools:[["mh","📚","Database Monster Hunter","MHGU dan MHFU: monster, senjata, armor, item, quest, skill."]]}
     ];
     function gameIcon(g){
       const s=mk("span","gi",g.icon);

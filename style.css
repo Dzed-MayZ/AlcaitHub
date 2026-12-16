@@ -800,3 +800,36 @@ footer{flex-wrap:wrap}
 /* v0.38: gambar boss */
 .guide-boss-img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block;background:rgba(128,128,128,.15)}
 .guide-banner{width:100%;max-height:210px;aspect-ratio:16/9;object-fit:cover;border-radius:14px;display:block;margin:10px 0;background:rgba(128,128,128,.15)}
+
+/* ===== v0.39: Database Monster Hunter ===== */
+.mh-wrap{max-width:820px}
+.mh-tabs{margin-bottom:8px}
+.mh-soon{opacity:.55;cursor:default}
+.mh-bar{display:grid;gap:8px;margin-bottom:10px}
+.mh-list{display:grid;gap:8px}
+.mh-listbox>.btn,.mh-list+.btn{margin-top:10px}
+.mh-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.5);border-radius:12px;padding:10px 12px;cursor:pointer;color:inherit;font:inherit}
+.mh-row:hover{border-color:#b18b4e}
+.mh-row-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mh-row-main b{font-size:14px;overflow-wrap:anywhere}
+.mh-row-main small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.mh-tag{flex:0 0 auto;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#f4ead4;color:#684d27}
+.mh-detail-head{margin-bottom:10px}
+.mh-title h2{margin:0 0 2px;font-size:20px;overflow-wrap:anywhere}
+.mh-detail-in{display:grid;gap:10px}
+.mh-descr{margin:0;font-size:13px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+.mh-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.mh-stat{border:1px solid var(--line);background:rgba(255,255,255,.5);border-radius:10px;padding:7px 9px;min-width:0}
+.mh-stat small{display:block;font-size:10.5px;color:var(--muted);text-transform:capitalize}
+.mh-stat b{font-size:13px;overflow-wrap:anywhere}
+.mh-chips{display:flex;flex-wrap:wrap;gap:6px}
+.mh-chip{display:inline-flex;align-items:center;gap:2px;font-size:12.5px;border:1px solid var(--line);background:rgba(255,255,255,.55);border-radius:999px;padding:3px 10px}
+.mh-link{border:0;background:none;padding:0;margin:0;font:inherit;font-weight:700;color:#6e477f;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:rgba(110,71,127,.35);text-underline-offset:2px}
+.mh-lines{display:grid;gap:4px;margin-top:6px}
+.mh-sharps{display:grid;gap:8px}
+.mh-sharp small{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+.mh-sharp-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:rgba(128,128,128,.2);border:1px solid rgba(0,0,0,.12)}
+.mh-sharp-bar i{display:block;height:100%}
+.mh-import{margin-top:18px}
+.mh-prog{height:10px;border-radius:5px;background:rgba(128,128,128,.25);overflow:hidden;margin:8px 0}
+.mh-prog i{display:block;height:100%;width:0;background:#6e477f;transition:width .2s}

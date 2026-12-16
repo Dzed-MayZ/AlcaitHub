@@ -5,12 +5,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://prcsvohwaqtqskueakhj.supabase.co wss://prcsvohwaqtqskueakhj.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#29132f">
-  <meta name="alcait-version" content="0.38">
+  <meta name="alcait-version" content="0.39">
   <title>Alcait | Community Hub</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/webp" href="Assets/alcaithub-mark.webp">
   <link rel="apple-touch-icon" href="Assets/alcaithub-mark.webp">
-  <link rel="stylesheet" href="style.css?v=0.38"> <style>
+  <link rel="stylesheet" href="style.css?v=0.39"> <style>
     .pwa-install-panel{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:15px}
     .pwa-install-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 17px;font-weight:800;border-radius:11px}
     .pwa-install-btn:disabled{opacity:.65;cursor:wait}
@@ -87,18 +87,19 @@
             <div class="home-tabs" role="tablist">
               <button type="button" class="home-tab active" role="tab" data-tab="updates">Pembaruan</button>
               <button type="button" class="home-tab" role="tab" data-tab="soon">Akan datang</button>
-              <span class="home-feature-status home-ver">16 Des 2026 · v0.38</span>
+              <span class="home-feature-status home-ver">16 Des 2026 · v0.39</span>
             </div>
             <div class="home-feature-list" id="homeUpdateList">
+              <div class="home-feature-item"><span class="home-feature-icon">📚</span><div><b>Database Monster Hunter</b><p>Menu baru di Monster Hunter: cari monster, senjata, armor, item, quest, dan skill untuk MH Generations Ultimate dan MH Freedom Unite. Ada kelemahan dan hitzone monster, pohon upgrade senjata, bahan pembuatan, serta tempat drop item. Perlu login.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">🖼</span><div><b>Gambar Boss di Guide</b><p>Setiap boss kini punya gambar di kartu dan di halaman detailnya. Kartu memakai versi ringan agar hemat kuota.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">🛠</span><div><b>Perbaikan Simpan Item</b><p>Guide editor kini bisa menyimpan dan mengedit drop item. Form edit dirapikan agar tombol Simpan selalu terlihat di layar HP. Nama guide editor dipindah ke footer.</p></div><span class="home-feature-status">Diperbaiki</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">✍</span><div><b>Tambah Item &amp; Edit Section Lebih Mudah</b><p>Guide editor kini menambah banyak item sekaligus: pilih boss dan tier, tulis satu item per baris (jumlah ditulis x7), pilih peluang, lalu simpan. Peringatan muncul bila item sudah ada. Section teks di Item &amp; Drop juga bisa diedit dengan format sederhana.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">🗂</span><div><b>Guide Dipisah per Kategori</b><p>Menu Guide kini terdiri dari Guide Boss dan Item &amp; Drop. Di Guide Boss, boss dikelompokkan: Boss Rune, High Spirit, Elemental, dan Boss Area, diurutkan rapi. Boss yang guide-nya belum diisi tetap muncul dengan daftar drop-nya.</p></div><span class="home-feature-status">Baru</span></div>
-            </div>
+              </div>
             <button type="button" class="home-more" id="homeMore">Lihat semua pembaruan</button>
             <div class="home-feature-list" id="homeSoonList" hidden>
               <div class="home-feature-item"><span class="home-feature-icon">✉</span><div><b>Login Email Lengkap</b><p>Daftar dengan email, tambah email ke akun lama, dan lupa password.</p></div><span class="home-feature-status">Dalam pengembangan</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">🎨</span><div><b>Halaman Tema Game Lain</b><p>Halaman khusus Minecraft, Roblox, dan Monster Hunter dengan warna dan menu berbeda.</p></div><span class="home-feature-status">Direncanakan</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">🎨</span><div><b>Halaman Tema Game Lain</b><p>Halaman khusus Minecraft dan Roblox dengan warna dan menu berbeda.</p></div><span class="home-feature-status">Direncanakan</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">⚔</span><div><b>Monster Hunter P3rd</b><p>Data monster dan item MHP3rd, lalu senjata dan armor menyusul.</p></div><span class="home-feature-status">Dalam pengembangan</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">📖</span><div><b>Guide tambahan</b><p>Lebih banyak boss, informasi job, dan referensi permainan.</p></div><span class="home-feature-status">Dalam pengembangan</span></div>
             </div>
           </section>
@@ -107,6 +108,8 @@
       </div>
 
       <div class="page" id="page-game"><div id="gameBody"></div></div>
+
+      <div class="page" id="page-mh"><div id="mhBody"></div></div>
 
       <div class="page" id="page-login">
         <div class="eyebrow">AKUN</div><h1>Masuk</h1>
@@ -339,6 +342,6 @@
   <footer><span>© 2026 Dzed. All rights reserved.</span><span>Developer: Dzed · Guide Editor: Aizu, Raiden ei, Renesha, YAMA S</span></footer>
   <div class="toast" id="toast" role="status"></div>
 
-  <script src="app.js?v=0.38"></script>
+  <script src="app.js?v=0.39"></script>
 </body>
 </html>
