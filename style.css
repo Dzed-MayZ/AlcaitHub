@@ -910,3 +910,7 @@ body.theme-mh,.mh-theme,.mh-theme *,#navMh .bottom-item{font-family:-apple-syste
 .mh-card .drop-line{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
 .mh-card .drop-rate{color:var(--mh-mute);font-size:13px}
 .mh-card .mh-list .mh-row{margin-bottom:4px}
+/* v0.42: animasi pembuka */
+#splash{position:fixed;inset:0;z-index:9999;background:#150a1b;display:flex;align-items:center;justify-content:center;transition:opacity .35s}
+#splash.hide{opacity:0;pointer-events:none}
+#splash video{width:100%;height:100%;object-fit:contain;background:#150a1b}

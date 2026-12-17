@@ -1,3 +1,17 @@
+(function(){
+  const el=document.getElementById("splash"),v=document.getElementById("splashVid");
+  if(!el||!v)return;
+  let done=false;
+  function close(){if(done)return;done=true;el.classList.add("hide");setTimeout(()=>el.remove(),450);try{sessionStorage.setItem("alcait_splash","1");}catch(e){}}
+  let seen=false;try{seen=sessionStorage.getItem("alcait_splash")==="1";}catch(e){}
+  const reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(seen||reduce){el.remove();return;}
+  el.addEventListener("click",close);
+  v.addEventListener("ended",()=>setTimeout(close,250));
+  v.addEventListener("error",close);
+  setTimeout(close,5000);
+  const p=v.play();if(p&&p.catch)p.catch(close);
+})();
 /* Alcait - app.js (v0.38) */
 const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4Jqyd3j7AUAMDpXAxDrezw_i9cRFhEl";
