@@ -43,6 +43,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     let authMode = "login";
     const pages = ["home","login","profile","edit","about","global-chat","party","guide","developer","game","mh"];
     let authState = {loggedIn:false,role:"guest"};
+    let activeGame=null;
     const drawer = document.getElementById("drawer");
     const backdrop = document.getElementById("backdrop");
     const toast = document.getElementById("toast");
@@ -253,9 +254,21 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       drawer.classList.remove("open");
       backdrop.classList.remove("open");
     }
+    /* v0.40: konteks game (navbar & tema per game) */
+    const GAME_SUB={alchemia:"ALCHEMIA STORY",mh:"MONSTER HUNTER",minecraft:"MINECRAFT",roblox:"ROBLOX"};
+    const CTX_PAGES={guide:"alchemia",party:"alchemia","global-chat":"alchemia",mh:"mh"};
+    function applyGameContext(){
+      const b=document.body,g=authState.loggedIn?activeGame:null;
+      ["alchemia","mh","simple"].forEach(k=>b.classList.remove("ctx-"+k));
+      if(g==="alchemia")b.classList.add("ctx-alchemia");
+      else if(g==="mh")b.classList.add("ctx-mh");
+      else if(g)b.classList.add("ctx-simple");
+      b.classList.toggle("theme-mh",g==="mh"&&currentPage==="mh");
+      const sub=document.getElementById("brandSub");if(sub)sub.textContent=g?"COMMUNITY HUB · "+(GAME_SUB[g]||""):"COMMUNITY HUB";
+    }
     function navigate(page){
       if(!pages.includes(page)) return;
-      const guestAllowed=["home","login","game"];
+      const guestAllowed=["home","login"];
       if(!authState.loggedIn && !guestAllowed.includes(page)){
         page="login";
         showToast("Silakan login untuk mengakses fitur komunitas.");
@@ -265,10 +278,14 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         showToast("Developer access required.");
       }
       currentPage=page;
+      if(page==="home"||page==="login")activeGame=null;
+      else if(CTX_PAGES[page])activeGame=CTX_PAGES[page];
+      applyGameContext();
       document.body.classList.toggle("home-reference",page==="home");
       document.body.classList.toggle("chat-page-active",page==="global-chat");
       document.querySelectorAll(".page").forEach(el=>el.classList.toggle("active",el.id==="page-"+page));
       document.querySelectorAll("[data-page]").forEach(el=>el.classList.toggle("active",el.dataset.page===page));
+      document.querySelectorAll("[data-nav]").forEach(el=>el.classList.toggle("active",el.dataset.nav===page));
       closeDrawer();
       window.scrollTo({top:0,behavior:"instant"});
       if(page==="developer") refreshDeveloperDashboard();
@@ -296,7 +313,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       if(navRestored)return false;navRestored=true;
       const s=readNav();if(!s)return false;
       let pg=s.page;if(pg==="edit")pg="profile";
-      const guestOk=["home","game"];
+      const guestOk=["home"];
       if(pg==="login"||pg==="developer"||!pages.includes(pg)||(!loggedIn&&!guestOk.includes(pg)))return false;
       if(pg==="guide"){guideTab=s.gt==="items"?"items":"boss";guideBoss=s.gb||null;guideCat=s.gc||"";}
       if(pg==="game"){navGame=s.game||"alchemia";openGame(navGame);}else navigate(pg);
@@ -542,6 +559,8 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
 
     function renderProfile(){
       document.body.classList.toggle("guest-state",!authState.loggedIn);
+      if(!authState.loggedIn)activeGame=null;
+      applyGameContext();
       document.body.classList.toggle("developer-state",authState.loggedIn&&authState.role==="developer");
       document.getElementById("accountDeveloperBtn").hidden=!(authState.loggedIn&&authState.role==="developer");
       const name = profile.ign || profile.username || "Pemain Baru";
@@ -600,7 +619,8 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       const level=document.getElementById("level");level.disabled=false;level.max=String(meta.max);level.placeholder="1–"+meta.max;level.value=level.value?String(Math.min(Number(level.value),meta.max)):"";
       document.getElementById("levelLimitLabel").textContent="Maks. "+meta.max;
       document.getElementById("jobSelectionNote").textContent=job+" · "+meta.label+" · Level maksimal "+meta.max;
-      renderJobChoices();
+  
+    renderJobChoices();
     }
     // Each rank tab receives its own click handler; generated job buttons are
     // bound directly in renderJobChoices() for reliable touch interaction.
@@ -2188,13 +2208,11 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     }
 
     /* ===== v0.39: Database Monster Hunter (login wajib; data di tabel mh_* Supabase) ===== */
-    const MH_GAMES=[["mhgu","MH Generations Ultimate"],["mhfu","MH Freedom Unite"]];
-    const MH_TABS=[["monster","Monster"],["weapon","Senjata"],["armor","Armor"],["item","Item"],["quest","Quest"],["skill","Skill"]];
-    const MH_WTYPES=["Great Sword","Long Sword","Sword and Shield","Dual Blades","Hammer","Hunting Horn","Lance","Gunlance","Switch Axe","Charge Blade","Insect Glaive","Light Bowgun","Heavy Bowgun","Bow"];
+        const MH_WTYPES=["Great Sword","Long Sword","Sword and Shield","Dual Blades","Hammer","Hunting Horn","Lance","Gunlance","Switch Axe","Charge Blade","Insect Glaive","Light Bowgun","Heavy Bowgun","Bow"];
     const MH_SLOTS=["Head","Body","Arms","Waist","Legs"];
     const MH_TABLES=["mh_items","mh_monsters","mh_weapons","mh_armor","mh_decorations","mh_skill_trees","mh_skills","mh_equip_skills","mh_recipes","mh_combos","mh_locations","mh_gathering","mh_drops","mh_quests","mh_quest_monsters","mh_quest_rewards","mh_misc"];
-    const MH_TBL={item:"mh_items",deco:"mh_items",weapon:"mh_weapons",armor:"mh_armor",monster:"mh_monsters",quest:"mh_quests",location:"mh_locations",skill:"mh_skill_trees"};
-    let mhGame="mhgu",mhTab="monster",mhQuery="",mhFilter={},mhStack=[],mhTok=0,mhHas=null;
+    const MH_TBL={item:"mh_items",material:"mh_items",deco:"mh_items",weapon:"mh_weapons",armor:"mh_armor",monster:"mh_monsters",quest:"mh_quests",location:"mh_locations",skill:"mh_skill_trees"};
+    let mhGame="mhgu",mhQuery="",mhFilter={},mhStack=[],mhTok=0,mhHas=null,mhLastName="";
     const mhCache=new Map();
     try{const g=localStorage.getItem("alcait_mh_game");if(g==="mhfu"||g==="mhgu")mhGame=g;}catch(e){}
 
@@ -2273,69 +2291,229 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       return box.childNodes.length?box:null;
     }
 
-    /* ---- shell ---- */
-    function loadMh(){mhStack=[];renderMh();}
+        /* ---- shell: Beranda MH (pilih edisi + statistik + kategori) → Kategori → Detail, + pencarian global ---- */
+    const MH_CATS=[["monster","Monsters","🐉"],["weapon","Weapons","⚔"],["armor","Armor","🛡"],["item","Items","🎒"],["material","Materials","◈"],["quest","Quests","📜"],["skill","Skills","✦"],["location","Locations","🗺"],["mechanic","Mechanics","⚙"]];
+    const MH_AVAIL={mhgu:["monster","weapon","armor","item","material","quest","skill","location"],mhfu:["monster","weapon","armor","item","quest","skill","location"],mhp3:[]};
+    const MH_GINFO=[
+      {k:"mhp3",short:"MHP3rd",name:"Monster Hunter Portable 3rd",desc:"Data monster dan item sedang disiapkan. Senjata dan armor menyusul.",on:false},
+      {k:"mhfu",short:"MHFU",name:"Monster Hunter Freedom Unite",desc:"Monster, senjata, armor, item, quest, skill, dan lokasi.",on:true},
+      {k:"mhgu",short:"MHGU",name:"Monster Hunter Generations Ultimate",desc:"Monster, senjata, armor, item, material, quest, skill, dan lokasi.",on:true}
+    ];
+    const MH_SORTS={weapon:[["rarity","Rarity"],["attack","Attack"],["name","Nama"]],armor:[["rarity","Rarity"],["defense","Defense"],["name","Nama"]],item:[["name","Nama"],["rarity","Rarity"],["sell","Harga jual"]],material:[["name","Nama"],["rarity","Rarity"],["sell","Harga jual"]],quest:[["stars","Bintang"],["name","Nama"]],monster:[["name","Nama"],["hp","HP"]]};
+    function mhGInfo(k){return MH_GINFO.find(g=>g.k===k)||MH_GINFO[2];}
+    function mhCatLabel(k){return (MH_CATS.find(c=>c[0]===k)||["",k])[1];}
+    function mhAvail(cat){return (MH_AVAIL[mhGame]||[]).includes(cat);}
+    const MH_REC="alcait_mh_recent_v1";
+    function mhRecentGet(){try{const a=JSON.parse(localStorage.getItem(MH_REC)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
+    function mhRecentAdd(g,k,i,n){
+      if(!n)return;
+      try{const a=mhRecentGet().filter(x=>!(x.g===g&&x.k===k&&x.i===i));a.unshift({g,k,i,n:String(n).slice(0,80)});localStorage.setItem(MH_REC,JSON.stringify(a.slice(0,8)));}catch(e){}
+    }
+    async function mhRunC(q){const r=await q;if(r.error)throw new Error(r.error.message||"query gagal");return {rows:r.data||[],count:r.count};}
+
+    let mhEls=null,mhCatQ="",mhSort="",mhView="home",mhPrev="home",mhCat="monster",mhScope="game",mhSCat="";
+    function loadMh(){mhStack=[];mhView="home";mhCatQ="";mhFilter={};mhQuery="";renderMh();}
     function renderMh(){
       const root=document.getElementById("mhBody");if(!root)return;
-      const wrap=mk("div","mh-wrap");
-      wrap.appendChild(mkBtn("← Kembali ke Game","btn btn-outline",()=>openGame("mh")));
-      wrap.appendChild(mk("h1","","Monster Hunter"));
-      const gc=mk("div","guide-roles");
-      MH_GAMES.forEach(([k,l])=>gc.appendChild(mkBtn(l,"guide-role"+(k===mhGame?" active":""),()=>{if(k===mhGame)return;mhGame=k;try{localStorage.setItem("alcait_mh_game",k);}catch(e){}mhHas=null;mhQuery="";mhFilter={};mhStack=[];renderMh();})));
-      const soon=mk("span","guide-role mh-soon","MHP3rd · segera");gc.appendChild(soon);
-      wrap.appendChild(gc);
-      const tc=mk("div","guide-roles mh-tabs");
-      MH_TABS.forEach(([k,l])=>tc.appendChild(mkBtn(l,"guide-role"+(k===mhTab?" active":""),()=>{mhTab=k;mhQuery="";mhFilter={};mhStack=[];renderMh();})));
-      wrap.appendChild(tc);
-      const area=mk("div","mh-area");area.id="mhArea";wrap.appendChild(area);
-      if(authState.role==="developer")wrap.appendChild(mhImportPanel());
-      wrap.appendChild(mk("p","guide-src","Data diambil dari paket sumber komunitas (MHGU/MHFU). Nama dalam bahasa Inggris. Hak cipta game milik Capcom."));
+      const wrap=mk("div","mh-theme");
+      const top=mk("div","mh-top");
+      const back=mkBtn("←","mh-back",mhUp);back.setAttribute("aria-label","Kembali");
+      const crumb=mk("nav","mh-crumb");crumb.setAttribute("aria-label","Breadcrumb");
+      top.append(back,crumb);
+      const sr=mk("div","mh-searchrow");
+      const inp=mk("input","mh-gsearch");inp.type="search";inp.maxLength=60;inp.placeholder="Cari monster, senjata, armor, item, quest, skill…";inp.setAttribute("aria-label","Pencarian global");inp.value=mhQuery;
+      let tm=null;
+      inp.addEventListener("input",()=>{
+        clearTimeout(tm);tm=setTimeout(()=>{
+          mhQuery=inp.value;
+          if(mhSafe(mhQuery).length>=2){if(mhView!=="search")mhPrev=mhView;mhView="search";mhStack=[];mhRenderArea();}
+          else if(mhView==="search"){mhView=mhPrev||"home";mhRenderArea();}
+        },300);
+      });
+      sr.appendChild(inp);
+      const area=mk("div","mh-area");
+      wrap.append(top,sr,area);
+      mhEls={crumb,area,inp};
       root.replaceChildren(wrap);mhRenderArea();
     }
+    function mhGo(view,cat){
+      mhStack=[];mhView=view;
+      if(view==="cat"){if(cat&&cat!==mhCat){mhFilter={};mhSort="";}mhCat=cat||mhCat;mhCatQ=cat?"":mhCatQ;}
+      if(view!=="search"&&mhEls){mhQuery="";mhEls.inp.value="";}
+      mhRenderArea();window.scrollTo({top:0,behavior:"instant"});
+    }
+    function mhUp(){
+      if(mhStack.length){mhStack.pop();mhRenderArea();return;}
+      if(mhView==="cat"||mhView==="search"||mhView==="more"){mhGo(mhView==="search"&&mhPrev&&mhPrev!=="search"?mhPrev:"home");return;}
+      navigate("home");
+    }
+    function mhSetGame(k){
+      if(k===mhGame)return;
+      mhGame=k;try{localStorage.setItem("alcait_mh_game",k);}catch(e){}
+      mhHas=null;mhFilter={};mhSort="";mhCatQ="";
+    }
     function mhOpen(kind,id){mhStack.push({kind,id});mhRenderArea();window.scrollTo({top:0,behavior:"instant"});}
-    function mhBack(){mhStack.pop();mhRenderArea();}
+    function mhOpenIn(game,kind,id){if(game&&game!==mhGame)mhSetGame(game);mhOpen(kind,id);}
+    function mhCrumbSet(detailName){
+      const c=mhEls.crumb;c.replaceChildren();
+      const parts=[["Monster Hunter",()=>mhGo("home")]];
+      if(mhView!=="home"&&mhView!=="search")parts.push([mhGInfo(mhGame).short,()=>mhGo("home")]);
+      if(mhView==="cat")parts.push([mhCatLabel(mhCat),()=>mhGo("cat",mhCat)]);
+      if(mhView==="more")parts.push(["Lainnya",()=>mhGo("more")]);
+      if(mhView==="search")parts.push(["Pencarian",()=>{mhStack=[];mhRenderArea();}]);
+      if(mhStack.length)parts.push([detailName||"…",null]);
+      parts.forEach(([l,fn],i)=>{
+        if(i)c.appendChild(mk("span","mh-sep","◆"));
+        if(fn&&i<parts.length-1)c.appendChild(mkBtn(l,"mh-crumb-link",fn));else c.appendChild(mk("span","mh-crumb-cur",l));
+      });
+    }
+    function mhNavSync(){
+      const nav=document.getElementById("navMh");if(!nav)return;
+      let key="home";
+      if(mhView==="cat")key=["monster","weapon","armor"].includes(mhCat)?mhCat:"more";
+      else if(mhView==="more")key="more";
+      else if(mhView==="search")key="";
+      nav.querySelectorAll("[data-mhnav]").forEach(b=>b.classList.toggle("active",b.dataset.mhnav===key));
+    }
     function mhRenderArea(){
-      const area=document.getElementById("mhArea");if(!area)return;
+      const area=mhEls&&mhEls.area;if(!area)return;
       const tok=++mhTok;
+      mhNavSync();
       if(mhStack.length){
         const cur=mhStack[mhStack.length-1];
-        const head=mk("div","mh-detail-head");head.appendChild(mkBtn("← Kembali","btn btn-outline",mhBack));
+        mhCrumbSet("…");
         const body=mk("div","mh-detail");body.appendChild(mhNote("Memuat…"));
-        area.replaceChildren(head,body);
-        (MH_DET[cur.kind]||(async()=>mhNote("Data tidak dikenali.")))(cur.id).then(el=>{if(tok===mhTok)body.replaceChildren(el);}).catch(e=>{if(tok===mhTok)body.replaceChildren(mhNote("Gagal memuat: "+(e.message||"coba lagi")));});
+        area.replaceChildren(body);
+        const kind=cur.kind==="material"||cur.kind==="deco"?"item":cur.kind;
+        (MH_DET[kind]||(async()=>mhNote("Data tidak dikenali.")))(cur.id).then(el=>{
+          if(tok!==mhTok)return;body.replaceChildren(el);mhCrumbSet(mhLastName);mhRecentAdd(mhGame,kind,cur.id,mhLastName);
+        }).catch(e=>{if(tok===mhTok)body.replaceChildren(mhErr(e));});
         return;
       }
+      mhCrumbSet();
+      if(mhView==="home")mhRenderHome(area,tok);
+      else if(mhView==="more")mhRenderMore(area);
+      else if(mhView==="cat")mhRenderCat(area,tok);
+      else mhRenderSearch(area,tok);
+    }
+    function mhErr(e){
+      const d=mk("div","mh-state mh-error");d.appendChild(mk("b","","Gagal memuat"));d.appendChild(mk("p","",(e&&e.message)||"Coba lagi nanti."));
+      d.appendChild(mkBtn("Coba lagi","mh-btn",()=>mhRenderArea()));return d;
+    }
+    function mhLoading(){return mk("div","mh-state","Memuat…");}
+    function mhOrn(){const d=mk("div","mh-orn");d.appendChild(mk("span","","◆"));return d;}
+
+    /* --- Beranda MH --- */
+    async function mhStats(){
+      const k=mhGame+":stats";if(mhCache.has(k))return mhCache.get(k);
+      const sb=await mhSb();
+      const cnt=async(t)=>{const r=await sb.from(t).select("id",{count:"exact",head:true}).eq("game",mhGame);return r.error?null:r.count;};
+      const [m,w,a,i,q]=await Promise.all([cnt("mh_monsters"),cnt("mh_weapons"),cnt("mh_armor"),cnt("mh_items"),cnt("mh_quests")]);
+      const v={monster:m,weapon:w,armor:a,item:i,quest:q};
+      if(m)mhCache.set(k,v);return v;
+    }
+    function mhRenderHome(area,tok){
+      const hero=mk("section","mh-hero");
+      hero.append(mk("div","mh-hero-kicker","ALCAIT · GUILD ARCHIVE"),mk("h1","","MONSTER HUNTER DATABASE"),mhOrn(),mk("p","","Hunter's Encyclopedia & Research Archive"));
+      const es=mk("section","mh-sec");es.appendChild(mk("h2","","Pilih Edisi"));
+      const grid=mk("div","mh-games");
+      MH_GINFO.forEach(g=>{
+        const sel=g.on&&g.k===mhGame;
+        const c=mk("div","mh-game"+(g.on?"":" off")+(sel?" sel":""));
+        c.append(mk("div","mh-game-badge",g.short),mk("b","",g.name),mk("p","",g.desc));
+        if(g.on)c.appendChild(mkBtn(sel?"Edisi aktif ✓":"Pilih edisi","mh-btn"+(sel?" on":""),()=>{mhSetGame(g.k);mhRenderArea();}));
+        else c.appendChild(mk("span","mh-soon","Belum tersedia"));
+        grid.appendChild(c);
+      });
+      es.appendChild(grid);
+      const ds=mk("section","mh-sec");ds.appendChild(mk("h2","","Arsip "+mhGInfo(mhGame).short));
+      const stats=mk("div","mh-statrow");stats.appendChild(mhLoading());ds.appendChild(stats);
+      const cs=mk("section","mh-sec");cs.appendChild(mk("h2","","Kategori"));cs.appendChild(mhCatGrid(MH_CATS.map(c=>c[0])));
+      area.replaceChildren(hero,es,ds,cs);
+      mhStats().then(v=>{
+        if(tok!==mhTok)return;stats.replaceChildren();
+        if(!v.monster){stats.appendChild(mhNote(authState.role==="developer"?"Data edisi ini belum diimpor. Gunakan panel Import di bawah.":"Data edisi ini belum tersedia."));return;}
+        [["Monster",v.monster],["Senjata",v.weapon],["Potongan armor",v.armor],["Item",v.item],["Quest",v.quest]].forEach(([l,n])=>{
+          if(n==null)return;const c=mk("div","mh-stat2");c.append(mk("b","",Number(n).toLocaleString("id-ID")),mk("small","",l));stats.appendChild(c);
+        });
+      }).catch(e=>{if(tok===mhTok)stats.replaceChildren(mhErr(e));});
+      const rec=mhRecentGet().filter(x=>x.g===mhGame);
+      if(rec.length){
+        const rs=mk("section","mh-sec");rs.appendChild(mk("h2","","Terakhir dilihat"));
+        const l=mk("div","mh-chips-row");rec.forEach(x=>l.appendChild(mkBtn(x.n,"mh-pill",()=>mhOpen(x.k,x.i))));rs.appendChild(l);area.appendChild(rs);
+      }
+      if(authState.role==="developer")area.appendChild(mhImportPanel());
+    }
+    function mhCatGrid(keys){
+      const g=mk("div","mh-cats");
+      MH_CATS.filter(c=>keys.includes(c[0])).forEach(([k,l,ic])=>{
+        const ok=mhAvail(k);
+        const b=mk("button","mh-cat"+(ok?"":" off"));b.type="button";
+        b.append(mk("span","mh-cat-ic",ic),mk("b","",l),mk("small","",ok?"Buka":"Belum tersedia"));
+        if(ok)b.addEventListener("click",()=>mhGo("cat",k));else b.disabled=true;
+        g.appendChild(b);
+      });
+      return g;
+    }
+    function mhRenderMore(area){
+      const s=mk("section","mh-sec");s.appendChild(mk("h2","","Lainnya · "+mhGInfo(mhGame).short));
+      s.appendChild(mhCatGrid(["item","material","quest","skill","location","mechanic"]));
+      area.replaceChildren(s);
+    }
+
+    /* --- Halaman kategori --- */
+    function mhRenderCat(area,tok){
+      const cat=mhCat;
+      const ed=mk("div","mh-chips-row mh-editions");
+      MH_GINFO.forEach(g=>{if(g.on)ed.appendChild(mkBtn(g.short,"mh-pill"+(g.k===mhGame?" active":""),()=>{mhSetGame(g.k);if(!mhAvail(mhCat))mhCat="monster";mhRenderArea();}));});
+      area.replaceChildren(ed);
+      if(!mhAvail(cat)){
+        const d=mk("div","mh-state");d.append(mk("b","",mhCatLabel(cat)+" belum tersedia"),mk("p","","Sumber data "+mhGInfo(mhGame).short+" tidak memuat kategori ini."));
+        area.appendChild(d);return;
+      }
+      area.appendChild(mk("h2","mh-cat-title",mhCatLabel(cat)));
       const bar=mk("div","mh-bar");
-      const inp=mk("input","guide-search");inp.type="search";inp.maxLength=60;inp.placeholder="Cari "+(MH_TABS.find(t=>t[0]===mhTab)||["",""])[1].toLowerCase()+"…";inp.value=mhQuery;inp.setAttribute("aria-label","Cari");
-      let tm=null;inp.addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>{mhQuery=inp.value;mhRenderList(list);},250);});
+      const inp=mk("input","mh-input");inp.type="search";inp.maxLength=60;inp.placeholder="Cari di "+mhCatLabel(cat)+"…";inp.value=mhCatQ;inp.setAttribute("aria-label","Cari di kategori");
       bar.appendChild(inp);
-      const chips=mhFilterChips();if(chips)bar.appendChild(chips);
-      const list=mk("div","mh-listbox");
-      area.replaceChildren(bar,list);mhRenderList(list);
+      const sorts=MH_SORTS[cat];
+      if(sorts){
+        const sel=mk("select","mh-input mh-select");sel.setAttribute("aria-label","Urutkan");
+        sorts.forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent="Urut: "+l;sel.appendChild(o);});
+        if(!mhSort||!sorts.some(s=>s[0]===mhSort))mhSort=sorts[0][0];
+        sel.value=mhSort;sel.addEventListener("change",()=>{mhSort=sel.value;mhRenderCatList();});bar.appendChild(sel);
+      }
+      area.appendChild(bar);
+      const chips=mhFilterChips();if(chips)area.appendChild(chips);
+      const count=mk("p","mh-count","");const list=mk("div","mh-listbox");
+      area.append(count,list);
+      mhRenderArea._cat={count,list};
+      let tm=null;inp.addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>{mhCatQ=inp.value;mhRenderCatList();},250);});
+      mhRenderCatList();
     }
     function mhFilterChips(){
-      let opts=null,key="f";
-      if(mhTab==="weapon"){opts=MH_WTYPES.map(x=>[x,x]);key="wtype";}
-      else if(mhTab==="armor"){opts=MH_SLOTS.map(x=>[x,x]);key="slot";}
-      else if(mhTab==="item"&&mhGame==="mhgu"){opts=[["Materials","Material"],["Decoration","Dekorasi"],["_none","Lainnya"]];key="type";}
-      else if(mhTab==="quest"){opts=mhGame==="mhgu"?[["Village","Village"],["Guild","Guild"],["Permit","Permit"],["Event","Event"],["Arena","Arena"]]:[["Village","Village"],["Guild","Guild"]];key="hub";}
+      let opts=null,key="f";const cat=mhCat;
+      if(cat==="weapon"){opts=MH_WTYPES.map(x=>[x,x]);key="wtype";}
+      else if(cat==="armor"){opts=MH_SLOTS.map(x=>[x,x]);key="slot";}
+      else if(cat==="item"&&mhGame==="mhgu"){opts=[["Decoration","Dekorasi"],["_none","Lainnya"]];key="type";}
+      else if(cat==="quest"){opts=mhGame==="mhgu"?[["Village","Village"],["Guild","Guild"],["Permit","Permit"],["Event","Event"],["Arena","Arena"]]:[["Village","Village"],["Guild","Guild"]];key="hub";}
       if(!opts)return null;
-      const c=mk("div","guide-cats");
-      c.appendChild(mkBtn("Semua","guide-role"+(!mhFilter[key]?" active":""),()=>{mhFilter={};mhRenderArea();}));
-      opts.forEach(([v,l])=>c.appendChild(mkBtn(l,"guide-role"+(mhFilter[key]===v?" active":""),()=>{mhFilter={[key]:v};mhRenderArea();})));
+      const c=mk("div","mh-chips-row mh-filter");
+      c.appendChild(mkBtn("Semua","mh-pill"+(!mhFilter[key]?" active":""),()=>{mhFilter={};mhRenderArea();}));
+      opts.forEach(([v,l])=>c.appendChild(mkBtn(l,"mh-pill"+(mhFilter[key]===v?" active":""),()=>{mhFilter={[key]:v};mhRenderArea();})));
       return c;
     }
-    async function mhPaged(list,tok,fetchPage,rowFn){
+    async function mhPaged(list,countEl,tok,fetchPage,rowFn){
       const PAGE=40;let off=0;
-      const items=mk("div","mh-list"),more=mkBtn("Muat lagi","btn btn-outline",()=>go());more.hidden=true;
+      const items=mk("div","mh-list"),more=mkBtn("Muat lagi","mh-btn",()=>go());more.hidden=true;
       list.replaceChildren(items,more);
       async function go(){
         more.disabled=true;
         try{
-          const rows=await fetchPage(off,PAGE+1);if(tok!==mhTok)return;
-          rows.slice(0,PAGE).forEach(r=>items.appendChild(rowFn(r)));off+=Math.min(rows.length,PAGE);more.hidden=rows.length<=PAGE;
-          if(!off)items.appendChild(await mhEmptyEl());
-        }catch(e){items.appendChild(mhNote("Gagal memuat: "+(e.message||"coba lagi")));}
+          const r=await fetchPage(off,PAGE+1,off===0);if(tok!==mhTok)return;
+          r.rows.slice(0,PAGE).forEach(x=>items.appendChild(rowFn(x)));off+=Math.min(r.rows.length,PAGE);more.hidden=r.rows.length<=PAGE;
+          if(r.count!=null)countEl.textContent=Number(r.count).toLocaleString("id-ID")+" hasil";
+          if(!off){countEl.textContent="0 hasil";items.appendChild(await mhEmptyEl());}
+        }catch(e){items.appendChild(mhErr(e));}
         more.disabled=false;
       }
       await go();
@@ -2343,56 +2521,117 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     async function mhAll(key,build){
       const k=mhGame+":all:"+key;if(!mhCache.has(k)){const sb=await mhSb();mhCache.set(k,await build(sb));}return mhCache.get(k);
     }
-    async function mhRenderList(list){
-      const tok=mhTok;const q=mhSafe(mhQuery),ql=q.toLowerCase();
-      list.replaceChildren(mhNote("Memuat…"));
+    function mhOrderQ(s,cat,sort){
+      const D={ascending:false,nullsFirst:false};
+      if(cat==="weapon"){
+        if(sort==="attack")s=s.order("attack",D).order("rarity",D);else if(sort==="name")s=s.order("name");else s=s.order("rarity",D).order("attack",D);
+      }else if(cat==="armor"){
+        if(sort==="defense")s=s.order("defense",D).order("rarity",D);else if(sort==="name")s=s.order("name");else s=s.order("rarity",D).order("defense",D);
+      }else if(cat==="item"||cat==="material"){
+        if(sort==="rarity")s=s.order("rarity",D).order("name");else if(sort==="sell")s=s.order("sell",D).order("name");else s=s.order("name");
+      }else if(cat==="quest"){
+        if(sort==="name")s=s.order("name");else s=s.order("hub").order("stars",{ascending:true,nullsFirst:true});
+      }
+      return s.order("id");
+    }
+    async function mhRenderCatList(){
+      const ref=mhRenderArea._cat;if(!ref)return;const {count,list}=ref;const tok=mhTok;
+      const q=mhSafe(mhCatQ),ql=q.toLowerCase(),cat=mhCat;
+      list.replaceChildren(mhLoading());count.textContent="";
       try{
         const sb=await mhSb();
-        if(mhTab==="monster"){
-          const all=await mhAll("monster",s=>mhRun(s.from("mh_monsters").select("id,name,name_ja,name_es,class,hp,ecology").eq("game",mhGame).order("name")));
+        if(cat==="monster"||cat==="skill"||cat==="location"){
+          let all;
+          if(cat==="monster")all=await mhAll("monster",s=>mhRun(s.from("mh_monsters").select("id,name,name_ja,name_es,class,hp,ecology").eq("game",mhGame).order("name")));
+          else if(cat==="skill")all=await mhAll("skill",s=>mhRun(s.from("mh_skill_trees").select("id,name,name_ja,category").eq("game",mhGame).order("name")));
+          else all=await mhAll("location",s=>mhRun(s.from("mh_locations").select("id,name,name_ja,map").eq("game",mhGame).order("name")));
           if(tok!==mhTok)return;
-          const rows=all.filter(m=>!ql||[m.name,m.name_ja,m.name_es].some(x=>x&&x.toLowerCase().includes(ql)));
-          const box=mk("div","mh-list");rows.forEach(m=>box.appendChild(mhRow("monster",m.id,m.name,[m.name_ja,m.ecology,m.hp?"HP dasar "+m.hp:""].filter(Boolean).join(" · "),m.class)));
-          if(!rows.length)box.appendChild(await mhEmptyEl());list.replaceChildren(box);return;
+          let rows=all.filter(m=>!ql||[m.name,m.name_ja,m.name_es].some(x=>x&&x.toLowerCase().includes(ql)));
+          if(cat==="monster"&&mhSort==="hp")rows=rows.slice().sort((a,b)=>(b.hp||0)-(a.hp||0));
+          const box=mk("div","mh-list");
+          rows.forEach(m=>box.appendChild(cat==="monster"?mhRow("monster",m.id,m.name,[m.name_ja,m.ecology,m.hp?"HP dasar "+m.hp:""].filter(Boolean).join(" · "),m.class):mhRow(cat,m.id,m.name,m.name_ja,m.category)));
+          if(!rows.length)box.appendChild(await mhEmptyEl());
+          count.textContent=rows.length.toLocaleString("id-ID")+" hasil";list.replaceChildren(box);return;
         }
-        if(mhTab==="skill"){
-          const all=await mhAll("skill",s=>mhRun(s.from("mh_skill_trees").select("id,name,name_ja,category").eq("game",mhGame).order("name")));
-          if(tok!==mhTok)return;
-          const rows=all.filter(m=>!ql||[m.name,m.name_ja].some(x=>x&&x.toLowerCase().includes(ql)));
-          const box=mk("div","mh-list");rows.forEach(m=>box.appendChild(mhRow("skill",m.id,m.name,m.name_ja,m.category)));
-          if(!rows.length)box.appendChild(await mhEmptyEl());list.replaceChildren(box);return;
-        }
-        const nameLike=qq=>q?qq.ilike("name","%"+q+"%"):qq;
-        if(mhTab==="weapon"){
-          await mhPaged(list,tok,(o,n)=>{
-            let s=sb.from("mh_weapons").select("id,name,wtype,rarity,attack,element,element_val,slots,is_final").eq("game",mhGame);
+        const nameLike=s=>q?s.ilike("name","%"+q+"%"):s;
+        const sort=mhSort;
+        if(cat==="weapon"){
+          await mhPaged(list,count,tok,async(o,n,first)=>{
+            let s=sb.from("mh_weapons").select("id,name,wtype,rarity,attack,element,element_val,slots,is_final",first?{count:"exact"}:undefined).eq("game",mhGame);
             if(mhFilter.wtype)s=s.eq("wtype",mhFilter.wtype);s=nameLike(s);
-            return mhRun(s.order("rarity",{ascending:false,nullsFirst:false}).order("attack",{ascending:false,nullsFirst:false}).order("id").range(o,o+n-1));
+            return mhRunC(mhOrderQ(s,cat,sort).range(o,o+n-1));
           },w=>mhRow("weapon",w.id,w.name,[w.wtype,"Atk "+(w.attack??"?"),w.element?w.element+(w.element_val?" "+w.element_val:""):"",w.slots?w.slots+" slot":""].filter(Boolean).join(" · "),w.rarity!=null?"R"+w.rarity:""));
-        }else if(mhTab==="armor"){
-          await mhPaged(list,tok,(o,n)=>{
-            let s=sb.from("mh_armor").select("id,name,slot,set_name,rarity,defense,slots,hunter_type").eq("game",mhGame);
+        }else if(cat==="armor"){
+          await mhPaged(list,count,tok,async(o,n,first)=>{
+            let s=sb.from("mh_armor").select("id,name,slot,set_name,rarity,defense,slots,hunter_type",first?{count:"exact"}:undefined).eq("game",mhGame);
             if(mhFilter.slot)s=s.eq("slot",mhFilter.slot);s=nameLike(s);
-            return mhRun(s.order("rarity",{ascending:false,nullsFirst:false}).order("defense",{ascending:false,nullsFirst:false}).order("id").range(o,o+n-1));
+            return mhRunC(mhOrderQ(s,cat,sort).range(o,o+n-1));
           },a=>mhRow("armor",a.id,a.name,[a.slot,a.set_name,"Def "+(a.defense??"?"),a.slots?a.slots+" slot":"",a.hunter_type&&a.hunter_type!=="Both"?a.hunter_type:""].filter(Boolean).join(" · "),a.rarity!=null?"R"+a.rarity:""));
-        }else if(mhTab==="item"){
-          await mhPaged(list,tok,(o,n)=>{
-            let s=sb.from("mh_items").select("id,name,type,rarity,buy,sell").eq("game",mhGame);
-            if(mhFilter.type==="_none")s=s.is("type",null);else if(mhFilter.type)s=s.eq("type",mhFilter.type);s=nameLike(s);
-            return mhRun(s.order("name").order("id").range(o,o+n-1));
-          },i=>mhRow("item",i.id,i.name,[i.type,i.sell?"Jual "+i.sell+"z":""].filter(Boolean).join(" · "),i.rarity!=null?"R"+i.rarity:""));
-        }else if(mhTab==="quest"){
-          await mhPaged(list,tok,(o,n)=>{
-            let s=sb.from("mh_quests").select("id,name,hub,rank,stars,qtype,goal_type").eq("game",mhGame);
+        }else if(cat==="item"||cat==="material"){
+          await mhPaged(list,count,tok,async(o,n,first)=>{
+            let s=sb.from("mh_items").select("id,name,type,rarity,buy,sell",first?{count:"exact"}:undefined).eq("game",mhGame);
+            if(cat==="material")s=s.eq("type","Materials");
+            else if(mhGame==="mhgu"){
+              if(mhFilter.type==="_none")s=s.is("type",null);else if(mhFilter.type)s=s.eq("type",mhFilter.type);else s=s.or("type.is.null,type.neq.Materials");
+            }
+            s=nameLike(s);
+            return mhRunC(mhOrderQ(s,cat,sort).range(o,o+n-1));
+          },i=>mhRow(cat,i.id,i.name,[i.type,i.sell?"Jual "+i.sell+"z":""].filter(Boolean).join(" · "),i.rarity!=null?"R"+i.rarity:""));
+        }else if(cat==="quest"){
+          await mhPaged(list,count,tok,async(o,n,first)=>{
+            let s=sb.from("mh_quests").select("id,name,hub,rank,stars,qtype,goal_type",first?{count:"exact"}:undefined).eq("game",mhGame);
             if(mhFilter.hub)s=s.eq("hub",mhFilter.hub);s=nameLike(s);
-            return mhRun(s.order("hub").order("stars",{ascending:true,nullsFirst:true}).order("id").range(o,o+n-1));
+            return mhRunC(mhOrderQ(s,cat,sort).range(o,o+n-1));
           },x=>mhRow("quest",x.id,x.name,[x.hub,x.rank,x.stars?x.stars+"★":"",x.goal_type].filter(Boolean).join(" · "),""));
         }
-      }catch(e){if(tok===mhTok)list.replaceChildren(mhNote("Gagal memuat: "+(e.message||"coba lagi")));}
+      }catch(e){if(tok===mhTok)list.replaceChildren(mhErr(e));}
     }
 
-    /* ---- detail ---- */
-    function mhHead(name,sub){const h=mk("div","mh-title");h.appendChild(mk("h2","",name));if(sub)h.appendChild(mk("p","guide-src",sub));return h;}
+    /* --- Pencarian global --- */
+    const MH_SEARCH_DEFS=[["monster","mh_monsters","id,game,name,class","Monster"],["weapon","mh_weapons","id,game,name,wtype,rarity","Senjata"],["armor","mh_armor","id,game,name,slot,set_name","Armor"],["item","mh_items","id,game,name,type","Item"],["quest","mh_quests","id,game,name,hub,stars","Quest"],["skill","mh_skill_trees","id,game,name","Skill"]];
+    function mhRenderSearch(area,tok){
+      const q=mhSafe(mhQuery);
+      const bar=mk("div","mh-chips-row");
+      bar.appendChild(mkBtn("Game ini ("+mhGInfo(mhGame).short+")","mh-pill"+(mhScope==="game"?" active":""),()=>{mhScope="game";mhRenderArea();}));
+      bar.appendChild(mkBtn("Semua game","mh-pill"+(mhScope==="all"?" active":""),()=>{mhScope="all";mhRenderArea();}));
+      const fc=mk("div","mh-chips-row mh-filter");
+      fc.appendChild(mkBtn("Semua","mh-pill"+(!mhSCat?" active":""),()=>{mhSCat="";mhRenderArea();}));
+      MH_SEARCH_DEFS.forEach(d=>fc.appendChild(mkBtn(d[3],"mh-pill"+(mhSCat===d[0]?" active":""),()=>{mhSCat=d[0];mhRenderArea();})));
+      const res=mk("div","mh-results");res.appendChild(mhLoading());
+      area.replaceChildren(mk("h2","mh-cat-title","Hasil untuk “"+q+"”"),bar,fc,res);
+      (async()=>{
+        try{
+          const sb=await mhSb();
+          const defs=MH_SEARCH_DEFS.filter(d=>!mhSCat||d[0]===mhSCat);
+          const out=await Promise.all(defs.map(async d=>{
+            let s=sb.from(d[1]).select(d[2]).ilike("name","%"+q+"%");
+            if(mhScope==="game")s=s.eq("game",mhGame);
+            return [d,await mhRun(s.order("name").limit(mhSCat?40:12))];
+          }));
+          if(tok!==mhTok)return;
+          res.replaceChildren();let total=0;
+          out.forEach(([d,rows])=>{
+            if(!rows.length)return;total+=rows.length;
+            const sec=mk("section","mh-sec");sec.appendChild(mk("h3","",d[3]+" ("+rows.length+(rows.length>=(mhSCat?40:12)?"+":"")+")"));
+            const l=mk("div","mh-list");
+            rows.forEach(r=>{
+              const isMat=d[0]==="item"&&r.type==="Materials";
+              const sub=[d[0]==="weapon"?r.wtype:d[0]==="armor"?[r.slot,r.set_name].filter(Boolean).join(" · "):d[0]==="quest"?[r.hub,r.stars?r.stars+"★":""].filter(Boolean).join(" "):d[0]==="monster"?r.class:isMat?"Material":r.type].filter(Boolean).join(" · ");
+              const b=mk("button","mh-row");b.type="button";
+              const m=mk("div","mh-row-main");m.append(mk("b","",r.name));if(sub)m.appendChild(mk("small","",sub));
+              b.appendChild(m);b.appendChild(mk("span","mh-tag",mhGInfo(r.game).short));
+              b.addEventListener("click",()=>mhOpenIn(r.game,d[0],r.id));l.appendChild(b);
+            });
+            sec.appendChild(l);res.appendChild(sec);
+          });
+          if(!total)res.appendChild(mhNote("Tidak ada hasil untuk “"+q+"”."));
+        }catch(e){if(tok===mhTok)res.replaceChildren(mhErr(e));}
+      })();
+    }
+
+
+/* ---- detail ---- */
+    function mhHead(name,sub){mhLastName=name;const h=mk("div","mh-title");h.appendChild(mk("h2","",name));if(sub)h.appendChild(mk("p","guide-src",sub));return h;}
     function mhRecipeEl(rows){
       const groups=new Map();rows.forEach(r=>{const k=(r.recipe_type||"Bahan")+(r.variant>1?" "+r.variant:"");if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);});
       return groups;
@@ -2467,8 +2706,8 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         const box=mk("div","mh-detail-in");
         box.appendChild(mhHead(w.name,[w.wtype,w.rarity!=null?"Rarity "+w.rarity:"",w.is_final?"Bentuk akhir":""].filter(Boolean).join(" · ")));
         const dd=w.data||{};
-        const extra=[];Object.entries(dd).forEach(([k,v])=>{if(k==="bow"||k==="bowgun"||k==="sharpness_plus"||k==="tree_depth"||typeof v==="object")return;if(v===false||v==="")return;extra.push([k.replace(/_/g," "),v===true?"Ya":v]);});
-        box.appendChild(mhStatGrid([["Attack",w.attack],["Attack maks",w.max_attack||null],["Element",w.element?w.element+(w.element_val?" "+w.element_val:""):null],["Element 2",w.element2?w.element2+(w.element2_val?" "+w.element2_val:""):null],["Affinity",w.affinity!=null&&w.affinity!==0?w.affinity+"%":null],["Defense",w.defense||null],["Slot",w.slots||null],["Harga",w.price?w.price+"z":null],["Biaya upgrade",w.upgrade_cost?w.upgrade_cost+"z":null]].concat(extra.slice(0,12))));
+        const extra=[];Object.entries(dd).forEach(([k,v])=>{if(k==="bow"||k==="bowgun"||k==="sharpness_plus"||typeof v==="object")return;if(v===false||v==="")return;extra.push([k.replace(/_/g," "),v===true?"Ya":v]);});
+        box.appendChild(mhStatGrid([["Attack",w.attack],["Attack maks",w.max_attack],["Element",w.element?w.element+(w.element_val?" "+w.element_val:""):null],["Element 2",w.element2?w.element2+(w.element2_val?" "+w.element2_val:""):null],["Affinity",w.affinity!=null&&w.affinity!==0?w.affinity+"%":null],["Defense",w.defense||null],["Slot",w.slots||null],["Harga",w.price?w.price+"z":null],["Biaya upgrade",w.upgrade_cost?w.upgrade_cost+"z":null]].concat(extra.slice(0,12))));
         const sh=mhSharpEl(w);if(sh)box.appendChild(mhSec("Sharpness",sh,true));
         if(dd.bow||dd.bowgun){const o=dd.bow||dd.bowgun;box.appendChild(mhSec(dd.bow?"Busur: coating & charge":"Bowgun: amunisi",mhStatGrid(Object.entries(o).map(([k,v])=>[k.replace(/_/g," "),v])),false));}
         if(w.descr)box.appendChild(mk("p","mh-descr",w.descr));
@@ -2574,6 +2813,29 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       }
     };
 
+
+    MH_DET.location=async function(id){
+      const sb=await mhSb();
+      const l=(await mhRun(sb.from("mh_locations").select("*").eq("game",mhGame).eq("id",id).limit(1)))[0];
+      if(!l)return mhNote("Lokasi tidak ditemukan.");
+      const box=mk("div","mh-detail-in");
+      box.appendChild(mhHead(l.name,[l.name_ja,l.name_es&&l.name_es!==l.name?l.name_es:""].filter(Boolean).join(" · ")));
+      const [ga,qs,mons]=await Promise.all([
+        mhRun(sb.from("mh_gathering").select("item_id,area,site,rank,qty,qty_min,pct").eq("game",mhGame).eq("location_id",id).order("area").order("site").order("pct",{ascending:false}).limit(300)),
+        mhRun(sb.from("mh_quests").select("id,name,hub,rank,stars").eq("game",mhGame).eq("location_id",id).order("hub").order("stars",{ascending:true,nullsFirst:true}).order("id").limit(60)),
+        mhGame==="mhgu"?mhAll("monsterhab",s=>mhRun(s.from("mh_monsters").select("id,name,data").eq("game",mhGame))):Promise.resolve([])
+      ]);
+      const here=mons.filter(m=>((m.data&&m.data.habitat)||[]).some(h=>h.location_id===id));
+      if(here.length){const c=mk("div","mh-chips");here.forEach(m=>{const s=mk("span","mh-chip");s.appendChild(mhLink("monster",m.id,m.name));c.appendChild(s);});box.appendChild(mhSec("Monster di sini",c,true,here.length));}
+      if(ga.length){
+        const nm=await mhNames("item",ga.map(r=>r.item_id));
+        box.appendChild(mhSec("Titik pengambilan",mhTable(["Area","Jenis","Item","Rank","Jumlah","%"],ga.map(r=>[r.area,r.site,mhLink("item",r.item_id,nm.get(r.item_id)||("#"+r.item_id)),r.rank,r.qty_min&&r.qty_min!==r.qty?r.qty_min+"–"+r.qty:r.qty,r.pct])),false,ga.length));
+      }
+      if(qs.length){const t=mk("div","mh-list");qs.forEach(q=>t.appendChild(mhRow("quest",q.id,q.name,[q.hub,q.rank,q.stars?q.stars+"★":""].filter(Boolean).join(" · "),"")));box.appendChild(mhSec("Quest di lokasi ini",t,false,qs.length));}
+      if(!here.length&&!ga.length&&!qs.length)box.appendChild(mhNote("Belum ada data terkait lokasi ini."));
+      return box;
+    };
+
     /* ---- Import data (developer) ---- */
     async function mhReadFile(file){
       const buf=await file.arrayBuffer(),u8=new Uint8Array(buf);let text;
@@ -2648,12 +2910,13 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       return d;
     }
 
+
     /* ===== Home: pilihan game ===== */
     const GAMES=[
-      {key:"alchemia",name:"Alchemia Story",icon:"⚗",img:"alchemia-story-web-icon",on:true,desc:"Guide, party finder, dan chat komunitas.",tools:[["guide","📖","Guide","Boss, item, drop, dan rune."],["party","⚔","Party Finder","Cari atau buat party run."],["global-chat","💬","Global Chat","Ngobrol dengan pemain lain."]]},
-      {key:"minecraft",name:"Minecraft",icon:"⛏",img:"minecraft-web-icon",desc:"Dalam rancangan."},
-      {key:"roblox",name:"Roblox",icon:"▣",img:"roblox-web-icon",desc:"Dalam rancangan."},
-      {key:"mh",name:"Monster Hunter",icon:"⚔",img:"monster-hunter-web-icon",on:true,desc:"Database monster, senjata, armor, item, quest, dan skill.",tools:[["mh","📚","Database Monster Hunter","MHGU dan MHFU: monster, senjata, armor, item, quest, skill."]]}
+      {key:"alchemia",name:"Alchemia Story",icon:"⚗",img:"alchemia-story-web-icon",on:true,status:"Tersedia",desc:"Guide, party finder, dan chat komunitas.",tools:[["guide","📖","Guide","Boss, item, drop, dan rune."],["party","⚔","Party Finder","Cari atau buat party run."],["global-chat","💬","Global Chat","Ngobrol dengan pemain lain."]]},
+      {key:"minecraft",name:"Minecraft",icon:"⛏",img:"minecraft-web-icon",on:true,status:"Segera",desc:"Halaman game sedang dirancang.",tools:[]},
+      {key:"roblox",name:"Roblox",icon:"▣",img:"roblox-web-icon",on:true,status:"Segera",desc:"Halaman game sedang dirancang.",tools:[]},
+      {key:"mh",name:"Monster Hunter",icon:"⚔",img:"monster-hunter-web-icon",on:true,status:"Tersedia",desc:"Database monster, senjata, armor, item, quest, dan skill.",tools:[]}
     ];
     function gameIcon(g){
       const s=mk("span","gi",g.icon);
@@ -2661,29 +2924,42 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       return s;
     }
     function openGame(key){
-      const g=GAMES.find(x=>x.key===key);if(!g||!g.on)return;navGame=key;
+      const g=GAMES.find(x=>x.key===key);if(!g)return;
+      if(!authState.loggedIn){navigate("login");showToast("Login dulu untuk membuka game.");return;}
+      if(key==="mh"){activeGame="mh";navigate("mh");return;}
+      navGame=key;activeGame=key;
       const body=document.getElementById("gameBody"),hub=mk("div","game-hub");
-      hub.appendChild(mkBtn("← Kembali ke Home","btn btn-outline",()=>navigate("home")));
       {const hd=mk("div","game-head");hd.append(gameIcon(g),mk("h1","",g.name));hub.appendChild(hd);}
-      if(g.on){
-        hub.appendChild(mk("p","guide-note",g.desc));
+      hub.appendChild(mk("p","guide-note",g.desc));
+      if(g.tools.length){
         g.tools.forEach(([pg,ic,t,d])=>{
           const b=mk("button","home-feature-item");b.type="button";
           const i=mk("span","home-feature-icon",ic),w=mk("div"),bb=mk("b","",t),pp=mk("p","",d);w.append(bb,pp);
           b.append(i,w,mk("span","home-feature-status","Buka"));b.addEventListener("click",()=>navigate(pg));hub.appendChild(b);
         });
-      }
+      }else hub.appendChild(mk("p","guide-note","Menu dan fitur game ini akan hadir di pembaruan berikutnya."));
       body.replaceChildren(hub);navigate("game");
     }
     (function renderHomeGames(){
       const box=document.getElementById("homeGames");if(!box)return;
       GAMES.forEach(g=>{
         const b=mk(g.on?"button":"div","home-game"+(g.on?" on":" soon"));if(g.on)b.type="button";
-        b.append(gameIcon(g),mk("b","",g.name),mk("small","",g.desc),mk("span","home-feature-status",g.on?"Tersedia":"Next update"));
+        b.append(gameIcon(g),mk("b","",g.name),mk("small","",g.desc),mk("span","home-feature-status",g.status||"Tersedia"));
         if(g.on)b.addEventListener("click",()=>openGame(g.key));box.appendChild(b);
       });
     })();
 
+    /* v0.40: navbar per game */
+    {
+      const alcHome=document.getElementById("navAlcHome");if(alcHome)alcHome.addEventListener("click",()=>openGame("alchemia"));
+      document.querySelectorAll("[data-simplehome]").forEach(b=>b.addEventListener("click",()=>openGame(activeGame||"alchemia")));
+      document.querySelectorAll("#navMh [data-mhnav]").forEach(b=>b.addEventListener("click",()=>{
+        const k=b.dataset.mhnav;
+        if(currentPage!=="mh"){activeGame="mh";navigate("mh");}
+        if(k==="home")mhGo("home");else if(k==="more")mhGo("more");else mhGo("cat",k);
+      }));
+      const br=document.querySelector(".brand");if(br){br.style.cursor="pointer";br.addEventListener("click",()=>navigate("home"));}
+    }
     renderJobChoices();
     renderChat();
     renderProfile();
