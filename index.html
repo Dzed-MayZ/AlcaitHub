@@ -5,12 +5,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://prcsvohwaqtqskueakhj.supabase.co wss://prcsvohwaqtqskueakhj.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#29132f">
-  <meta name="alcait-version" content="0.40">
+  <meta name="alcait-version" content="0.41">
   <title>Alcait | Community Hub</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/webp" href="Assets/alcaithub-mark.webp">
   <link rel="apple-touch-icon" href="Assets/alcaithub-mark.webp">
-  <link rel="stylesheet" href="style.css?v=0.40"> <style>
+  <link rel="stylesheet" href="style.css?v=0.41"> <style>
     .pwa-install-panel{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:15px}
     .pwa-install-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 17px;font-weight:800;border-radius:11px}
     .pwa-install-btn:disabled{opacity:.65;cursor:wait}
@@ -87,13 +87,13 @@
             <div class="home-tabs" role="tablist">
               <button type="button" class="home-tab active" role="tab" data-tab="updates">Pembaruan</button>
               <button type="button" class="home-tab" role="tab" data-tab="soon">Akan datang</button>
-              <span class="home-feature-status home-ver">17 Des 2026 · v0.40</span>
+              <span class="home-feature-status home-ver">17 Des 2026 · v0.41</span>
             </div>
             <div class="home-feature-list" id="homeUpdateList">
+              <div class="home-feature-item"><span class="home-feature-icon">🐉</span><div><b>Tampilan Monster Hunter Minimalis</b><p>Menu utama berisi kartu monster. Klik kartu untuk detail: General, Damage·Item, dan Quest.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">🧭</span><div><b>Menu Game &amp; Navbar per Game</b><p>Setelah login, Beranda berisi pilihan game dan pembaruan. Navbar bawah baru muncul setelah memilih game, dan isinya menyesuaikan game tersebut. Monster Hunter kini punya halaman sendiri bertema hitam-emas.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">📚</span><div><b>Database Monster Hunter</b><p>Menu baru di Monster Hunter: cari monster, senjata, armor, item, quest, dan skill untuk MH Generations Ultimate dan MH Freedom Unite. Ada kelemahan dan hitzone monster, pohon upgrade senjata, bahan pembuatan, serta tempat drop item. Perlu login.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">🖼</span><div><b>Gambar Boss di Guide</b><p>Setiap boss kini punya gambar di kartu dan di halaman detailnya. Kartu memakai versi ringan agar hemat kuota.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">🛠</span><div><b>Perbaikan Simpan Item</b><p>Guide editor kini bisa menyimpan dan mengedit drop item. Form edit dirapikan agar tombol Simpan selalu terlihat di layar HP. Nama guide editor dipindah ke footer.</p></div><span class="home-feature-status">Diperbaiki</span></div>
               </div>
             <button type="button" class="home-more" id="homeMore">Lihat semua pembaruan</button>
             <div class="home-feature-list" id="homeSoonList" hidden>
@@ -339,10 +339,10 @@
     <button class="bottom-item" data-page="home"><span class="nav-icon">⊞</span><span>MENU GAME</span></button>
   </nav>
   <nav class="bottom-nav nav-mh" id="navMh" aria-label="Navigasi Monster Hunter">
-    <button class="bottom-item" data-mhnav="home"><span class="nav-icon">⌂</span><span>BERANDA</span></button>
     <button class="bottom-item" data-mhnav="monster"><span class="nav-icon">🐉</span><span>MONSTER</span></button>
     <button class="bottom-item" data-mhnav="weapon"><span class="nav-icon">⚔</span><span>SENJATA</span></button>
     <button class="bottom-item" data-mhnav="armor"><span class="nav-icon">🛡</span><span>ARMOR</span></button>
+    <button class="bottom-item" data-mhnav="item"><span class="nav-icon">🎒</span><span>ITEM</span></button>
     <button class="bottom-item" data-mhnav="more"><span class="nav-icon">☰</span><span>LAINNYA</span></button>
   </nav>
   <nav class="bottom-nav nav-simple" id="navSimple" aria-label="Navigasi game">
@@ -353,6 +353,6 @@
   <footer><span>© 2026 Dzed. All rights reserved.</span><span>Developer: Dzed · Guide Editor: Aizu, Raiden ei, Renesha, YAMA S</span></footer>
   <div class="toast" id="toast" role="status"></div>
 
-  <script src="app.js?v=0.40"></script>
+  <script src="app.js?v=0.41"></script>
 </body>
 </html>
