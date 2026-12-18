@@ -394,19 +394,23 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       try{
         const client = await ensureSupabaseClient();
         if(authMode==="register"){
+          const email=document.getElementById("registerEmail").value.trim().toLowerCase();
           if(!/^[A-Za-z0-9_]{3,20}$/.test(username)) throw new Error("Nickname harus 3-20 karakter, hanya huruf, angka, dan underscore.");
+          if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Masukkan alamat email yang valid.");
           if(password.length<8) throw new Error("Password minimal 8 karakter.");
-          // Pendaftaran nickname-only ditangani Edge Function. Email internal .invalid dibuat di server.
-          const tokens=await callUsernameService({action:"register",username,password});
-          if(tokens.access_token&&tokens.refresh_token){
-            const {data,error}=await client.auth.setSession({access_token:tokens.access_token,refresh_token:tokens.refresh_token});
-            if(error) throw error;
+          const availability=await callUsernameService({action:"check-username",username});
+          if(!availability.available) throw new Error("Nickname sudah dipakai atau tidak boleh digunakan.");
+          const {data,error}=await client.auth.signUp({email,password,options:{data:{username},emailRedirectTo:window.location.origin+window.location.pathname}});
+          if(error) throw error;
+          if(data.session){
+            rememberLoginEmail(email);
             await applySession(data.session);
-            showToast("Akun berhasil dibuat. Selamat datang di Alcait!");
+            showToast("Akun berhasil dibuat dan email sudah terverifikasi.");
           }else{
             setAuthMode("login");
-            document.getElementById("loginIdentifier").value=username;
-            showToast(tokens.message||"Akun berhasil dibuat. Silakan login dengan nickname.");
+            document.getElementById("loginIdentifier").value=email;
+            rememberLoginEmail(email);
+            showToast("Akun dibuat. Buka email untuk verifikasi, lalu login menggunakan email.");
           }
         }else{
           if(identifier.includes("@")){
@@ -451,10 +455,12 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       document.getElementById("identifierLabel").textContent=registering?"Nickname":"Nickname / Email";
       document.getElementById("loginIdentifier").setAttribute("maxlength",registering?"20":"254");
       document.getElementById("loginIdentifier").setAttribute("autocomplete",registering?"username":"username");
+      document.getElementById("registerEmailField").hidden=!registering;
+      document.getElementById("registerEmail").required=registering;
       document.getElementById("loginPassword").setAttribute("autocomplete",registering?"new-password":"current-password");
-      document.getElementById("authHelp").textContent=registering
-        ?"Buat akun menggunakan nickname dan password. Email tidak diperlukan."
-        :"Masuk menggunakan nickname atau email yang sudah terhubung pada akun lama.";
+      document.getElementById("authHelp").innerHTML=registering
+        ?"Buat nickname, masukkan email aktif, lalu verifikasi email untuk mengaktifkan login email."
+        :"Masuk menggunakan nickname lama atau email yang sudah terhubung.";
       document.getElementById("loginIdentifier").placeholder=registering?"Buat nickname (3–20 karakter)":"Masukkan nickname atau email";
       document.getElementById("accountSuggestions").hidden=true;
     }
@@ -2910,19 +2916,28 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     const MC_VER="26.1";
     const MC_CATS=[["block","Block"],["item","Item"],["recipe","Resep"],["mob","Mob"],["biome","Biome"],["enchant","Enchant"],["effect","Efek"],["food","Makanan"]];
     const MC_FILES={block:"blocks",item:"items",recipe:"recipes",mob:"entities",biome:"biomes",enchant:"enchants",effect:"effects",food:"foods"};
-    const mcData={};let mcCat="block",mcQ="",mcStack=[],mcTok=0,mcMapDn=null,mcPageN=60;
+    const mcData={};let mcEd=(function(){try{return localStorage.getItem("alcait_mc_ed")==="be"?"be":"java";}catch(e){return "java";}})();
+    const MC_EDS={java:["Java","26.1"],be:["Bedrock","1.26.70"]};
+    let mcCat="block",mcQ="",mcStack=[],mcTok=0,mcMapDn=null,mcPageN=60;
     async function mcLoad(k){
-      if(mcData[k])return mcData[k];
-      const r=await fetch("Assets/mc/"+MC_FILES[k]+".json");if(!r.ok)throw new Error("Data tidak bisa dimuat ("+r.status+")");
-      return (mcData[k]=await r.json());
+      const ck=mcEd+":"+k;if(mcData[ck])return mcData[ck];
+      const r=await fetch("Assets/mc/"+(mcEd==="be"?"be/":"")+MC_FILES[k]+".json");if(!r.ok)throw new Error("Data tidak bisa dimuat ("+r.status+")");
+      return (mcData[ck]=await r.json());
     }
-    async function mcDnMap(){if(!mcMapDn){const it=await mcLoad("item");mcMapDn=new Map(it.map(x=>[x.d,x.n]));}return mcMapDn;}
+    const MC_COLS=40,mcMaps={},mcIMaps={};
+    function mcIcon(i,s){
+      const e=mk("span","mc-ic");e.style.width=e.style.height=s+"px";
+      if(i==null){e.classList.add("none");return e;}
+      e.style.backgroundSize=(MC_COLS*s)+"px auto";e.style.backgroundPosition=(-(i%MC_COLS)*s)+"px "+(-Math.floor(i/MC_COLS)*s)+"px";return e;
+    }
+    function mcIconByName(n){const m=mcIMaps[mcEd];return m?m.get(n):undefined;}
+    async function mcDnMap(){if(!mcMaps[mcEd]){const it=await mcLoad("item");mcMaps[mcEd]=new Map(it.map(x=>[x.d,x.n]));mcIMaps[mcEd]=new Map(it.map(x=>[x.n,x.i]));}return mcMaps[mcEd];}
     function loadMc(){mcStack=[];mcCat="block";mcQ="";renderMc();}
     function renderMc(){
       const root=document.getElementById("mcBody");if(!root)return;
       const wrap=mk("div","mc-theme"),top=mk("div","mc-top");
       const back=mkBtn("←","mc-back",()=>{if(mcStack.length){mcStack.pop();mcRender();}else navigate("home");});back.setAttribute("aria-label","Kembali");
-      const t=mk("div","mc-top-t");t.append(mk("b","","Minecraft"),mk("small","","Java Edition · data "+MC_VER));
+      const t=mk("div","mc-top-t");t.append(mk("b","","Minecraft"),mk("small","","Database block, item, resep, dan mob"));
       top.append(back,t);
       const area=mk("div","mc-area");wrap.append(top,area);root.replaceChildren(wrap);mcEls={area};mcRender();
     }
@@ -2934,17 +2949,22 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         mcDetail(cur.kind,cur.key).then(el=>{if(tok===mcTok)box.replaceChildren(el);}).catch(e=>{if(tok===mcTok)box.replaceChildren(mk("p","mc-state","Gagal memuat: "+e.message));});
         window.scrollTo({top:0,behavior:"instant"});return;
       }
+      const eds=mk("div","mc-tabs mc-eds");
+      Object.keys(MC_EDS).forEach(k=>eds.appendChild(mkBtn(MC_EDS[k][0]+" "+MC_EDS[k][1],"mc-tab"+(k===mcEd?" active":""),()=>{if(k===mcEd)return;mcEd=k;try{localStorage.setItem("alcait_mc_ed",k);}catch(e){}if(k==="be"&&mcCat==="food")mcCat="block";mcQ="";mcPageN=60;mcRender();})));
+      const note=mk("p","mc-note",mcEd==="be"?"Bedrock: block dan item 1.26.70. Resep 1.19.10, mob 1.21.80, biome 1.21.60, enchant 1.19.1 (belum diperbarui di sumber data).":"Java Edition 26.1. Versi 26.4 menyusul.");
       const tabs=mk("div","mc-tabs");
-      MC_CATS.forEach(([k,l])=>tabs.appendChild(mkBtn(l,"mc-tab"+(k===mcCat?" active":""),()=>{mcCat=k;mcQ="";mcPageN=60;mcRender();})));
+      MC_CATS.filter(c=>!(mcEd==="be"&&c[0]==="food")).forEach(([k,l])=>tabs.appendChild(mkBtn(l,"mc-tab"+(k===mcCat?" active":""),()=>{mcCat=k;mcQ="";mcPageN=60;mcRender();})));
       const inp=mk("input","mc-input");inp.type="search";inp.maxLength=60;inp.placeholder="Cari "+(MC_CATS.find(c=>c[0]===mcCat)[1]).toLowerCase()+"…";inp.value=mcQ;inp.setAttribute("aria-label","Cari");
       const count=mk("p","mc-count",""),list=mk("div","mc-list");
-      area.replaceChildren(tabs,inp,count,list);
+      area.replaceChildren(eds,note,tabs,inp,count,list);
       let tm=null;inp.addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>{mcQ=inp.value;mcPageN=60;mcFill(list,count,tok);},200);});
       mcFill(list,count,tok);
     }
     function mcRowFor(k,x){
       const sub={block:x=>["Hardness "+x.h,x.dig?"":"Tidak bisa ditambang"],item:x=>["Stack "+x.s],recipe:x=>[x.t==="shaped"?"Berpola":"Tanpa pola",x.c>1?"×"+x.c:""],mob:x=>[x.ty,x.c],biome:x=>[x.c,x.dim],enchant:x=>["Level maks "+x.m,x.cu?"Kutukan":""],effect:x=>[x.t==="good"?"Positif":x.t==="bad"?"Negatif":x.t],food:x=>["Lapar +"+x.f]}[k](x).filter(Boolean).join(" · ");
       const b=mk("button","mc-row");b.type="button";
+      const ic=k==="block"||k==="item"?x.i:k==="recipe"?mcIconByName(x.k):undefined;
+      if(["block","item","recipe"].includes(k))b.appendChild(mcIcon(ic,32));
       const m=mk("div","mc-row-m");m.append(mk("b","",x.d||x.r),mk("small","",sub));b.appendChild(m);
       const key=k==="recipe"?x.k:x.n;
       b.addEventListener("click",()=>{mcStack.push({kind:k==="recipe"?"item":k,key});mcRender();});
@@ -2952,7 +2972,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     }
     async function mcFill(list,count,tok){
       try{
-        const all=await mcLoad(mcCat);if(tok!==mcTok)return;
+        const all=await mcLoad(mcCat);if(mcCat==="recipe")await mcDnMap();if(tok!==mcTok)return;
         const q=mcQ.trim().toLowerCase();
         const rows=q?all.filter(x=>((x.d||x.r)+" "+(x.n||x.k)).toLowerCase().includes(q)):all;
         count.textContent=rows.length.toLocaleString("id-ID")+" hasil";
@@ -2969,29 +2989,33 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     async function mcGoName(dn){const m=await mcDnMap();const k=m.get(dn);if(k){mcStack.push({kind:"item",key:k});mcRender();}}
     function mcGrid(r){
       const g=mk("div","mc-rgrid");
-      const rows=r.t==="shaped"?r.g:[r.g];
+      const rows=r.t==="shaped"?r.g:(r.g.length>3?[r.g.slice(0,3),r.g.slice(3,6),r.g.slice(6,9)].filter(x=>x.length):[r.g]);
       const w=Math.max(...rows.map(x=>x.length));
-      g.style.gridTemplateColumns="repeat("+w+",1fr)";
-      rows.forEach(row=>{for(let i=0;i<w;i++){const c=row[i];const cell=c?mkBtn(c,"mc-cell",()=>mcGoName(c)):mk("span","mc-cell empty","");g.appendChild(cell);}});
+      g.style.gridTemplateColumns="repeat("+w+",1fr)";g.style.width=Math.min(w*66,210)+"px";
+      rows.forEach(row=>{for(let i=0;i<w;i++){const c=row[i];let cell;
+        if(c){const mm=mcMaps[mcEd],ii=mm&&mcIMaps[mcEd].get(mm.get(c));
+          if(ii!=null){cell=mkBtn("","mc-cell has-ic",()=>mcGoName(c));cell.title=c;cell.setAttribute("aria-label",c);cell.appendChild(mcIcon(ii,36));}
+          else cell=mkBtn(c,"mc-cell",()=>mcGoName(c));}
+        else cell=mk("span","mc-cell empty","");g.appendChild(cell);}});
       return g;
     }
     function mcRecipeBox(rs,ing){
       const box=mk("div","mc-recipes");
       rs.forEach(r=>{
-        const row=mk("div","mc-recipe");row.appendChild(mcGrid(r));
+        const row=mk("div","mc-recipe");if(r.st)row.appendChild(mk("span","mc-st",r.st));row.appendChild(mcGrid(r));
         const out=mk("div","mc-out");out.append(mk("span","","→"),ing?mkBtn(r.r+(r.c>1?" ×"+r.c:""),"mc-link",()=>{mcStack.push({kind:"item",key:r.k});mcRender();}):mk("b","",r.r+(r.c>1?" ×"+r.c:"")));
         row.appendChild(out);box.appendChild(row);
       });
       return box;
     }
     async function mcDetail(kind,key){
-      const box=mk("div","mc-detail-in");
-      const head=(d,s)=>{const h=mk("div","mc-title");h.appendChild(mk("h2","",d));if(s)h.appendChild(mk("p","",s));return h;};
+      const box=mk("div","mc-detail-in");await mcDnMap();
+      const head=(d,s,ic)=>{const h=mk("div","mc-title");if(ic!==undefined)h.appendChild(mcIcon(ic,56));const t=mk("div","mc-title-t");h.appendChild(t);t.appendChild(mk("h2","",d));if(s)t.appendChild(mk("p","",s));return h;};
       if(kind==="item"||kind==="block"){
         const items=await mcLoad("item"),blocks=await mcLoad("block"),recipes=await mcLoad("recipe");
         const it=items.find(x=>x.n===key),bl=blocks.find(x=>x.n===key);
         if(!it&&!bl)return mk("p","mc-state","Data tidak ditemukan.");
-        const d=(it||bl).d;box.appendChild(head(d,key));
+        const d=(it||bl).d;box.appendChild(head(d,key,(it||bl).i!=null?(it||bl).i:(it&&bl?bl.i:null)));
         box.appendChild(mcCard("Info",mcStats([["Stack maks",(it||bl).s],["Tipe",bl?"Block":"Item"],["Hardness",bl&&bl.h],["Ketahanan ledakan",bl&&bl.r],["Cahaya",bl&&bl.l?bl.l:null],["Bisa ditambang",bl?(bl.dig?"Ya":"Tidak"):null],["Alat",bl&&bl.t&&bl.t.indexOf("/")>0?bl.t.split("/")[1]:null]])));
         if(bl&&bl.tl&&bl.tl.length)box.appendChild(mcCard("Alat yang bisa memanen",mcChips(bl.tl,true)));
         if(bl&&bl.dr&&bl.dr.length)box.appendChild(mcCard("Drop",mcChips(bl.dr,true)));
