@@ -55,7 +55,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     }
     let currentUser = null;
     let authMode = "login";
-    const pages = ["home","login","profile","edit","about","global-chat","party","guide","developer","game","mh"];
+    const pages = ["home","login","profile","edit","about","global-chat","party","guide","developer","game","mh","mc"];
     let authState = {loggedIn:false,role:"guest"};
     let activeGame=null;
     const drawer = document.getElementById("drawer");
@@ -270,7 +270,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     }
     /* v0.40: konteks game (navbar & tema per game) */
     const GAME_SUB={alchemia:"ALCHEMIA STORY",mh:"MONSTER HUNTER",minecraft:"MINECRAFT",roblox:"ROBLOX"};
-    const CTX_PAGES={guide:"alchemia",party:"alchemia","global-chat":"alchemia",mh:"mh"};
+    const CTX_PAGES={guide:"alchemia",party:"alchemia","global-chat":"alchemia",mh:"mh",mc:"minecraft"};
     function applyGameContext(){
       const b=document.body,g=authState.loggedIn?activeGame:null;
       ["alchemia","mh","simple"].forEach(k=>b.classList.remove("ctx-"+k));
@@ -308,6 +308,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       if(page==="party")loadParty();else stopPartyRealtime();
       if(page==="guide")loadGuide();
       if(page==="mh")loadMh();
+      if(page==="mc")loadMc();
       saveNav();
     }
     /* v0.33: ingat halaman terakhir agar tidak balik ke Home */
@@ -2911,10 +2912,118 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       return d;
     }
 
+    /* ===== v0.43: Database Minecraft (Java 26.1; data statis dari PrismarineJS/minecraft-data, MIT) ===== */
+    const MC_VER="26.1";
+    const MC_CATS=[["block","Block"],["item","Item"],["recipe","Resep"],["mob","Mob"],["biome","Biome"],["enchant","Enchant"],["effect","Efek"],["food","Makanan"]];
+    const MC_FILES={block:"blocks",item:"items",recipe:"recipes",mob:"entities",biome:"biomes",enchant:"enchants",effect:"effects",food:"foods"};
+    const mcData={};let mcCat="block",mcQ="",mcStack=[],mcTok=0,mcMapDn=null,mcPageN=60;
+    async function mcLoad(k){
+      if(mcData[k])return mcData[k];
+      const r=await fetch("Assets/mc/"+MC_FILES[k]+".json");if(!r.ok)throw new Error("Data tidak bisa dimuat ("+r.status+")");
+      return (mcData[k]=await r.json());
+    }
+    async function mcDnMap(){if(!mcMapDn){const it=await mcLoad("item");mcMapDn=new Map(it.map(x=>[x.d,x.n]));}return mcMapDn;}
+    function loadMc(){mcStack=[];mcCat="block";mcQ="";renderMc();}
+    function renderMc(){
+      const root=document.getElementById("mcBody");if(!root)return;
+      const wrap=mk("div","mc-theme"),top=mk("div","mc-top");
+      const back=mkBtn("←","mc-back",()=>{if(mcStack.length){mcStack.pop();mcRender();}else navigate("home");});back.setAttribute("aria-label","Kembali");
+      const t=mk("div","mc-top-t");t.append(mk("b","","Minecraft"),mk("small","","Java Edition · data "+MC_VER));
+      top.append(back,t);
+      const area=mk("div","mc-area");wrap.append(top,area);root.replaceChildren(wrap);mcEls={area};mcRender();
+    }
+    let mcEls=null;
+    function mcRender(){
+      const area=mcEls&&mcEls.area;if(!area)return;const tok=++mcTok;
+      if(mcStack.length){
+        const cur=mcStack[mcStack.length-1],box=mk("div","mc-detail");box.appendChild(mk("p","mc-state","Memuat…"));area.replaceChildren(box);
+        mcDetail(cur.kind,cur.key).then(el=>{if(tok===mcTok)box.replaceChildren(el);}).catch(e=>{if(tok===mcTok)box.replaceChildren(mk("p","mc-state","Gagal memuat: "+e.message));});
+        window.scrollTo({top:0,behavior:"instant"});return;
+      }
+      const tabs=mk("div","mc-tabs");
+      MC_CATS.forEach(([k,l])=>tabs.appendChild(mkBtn(l,"mc-tab"+(k===mcCat?" active":""),()=>{mcCat=k;mcQ="";mcPageN=60;mcRender();})));
+      const inp=mk("input","mc-input");inp.type="search";inp.maxLength=60;inp.placeholder="Cari "+(MC_CATS.find(c=>c[0]===mcCat)[1]).toLowerCase()+"…";inp.value=mcQ;inp.setAttribute("aria-label","Cari");
+      const count=mk("p","mc-count",""),list=mk("div","mc-list");
+      area.replaceChildren(tabs,inp,count,list);
+      let tm=null;inp.addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>{mcQ=inp.value;mcPageN=60;mcFill(list,count,tok);},200);});
+      mcFill(list,count,tok);
+    }
+    function mcRowFor(k,x){
+      const sub={block:x=>["Hardness "+x.h,x.dig?"":"Tidak bisa ditambang"],item:x=>["Stack "+x.s],recipe:x=>[x.t==="shaped"?"Berpola":"Tanpa pola",x.c>1?"×"+x.c:""],mob:x=>[x.ty,x.c],biome:x=>[x.c,x.dim],enchant:x=>["Level maks "+x.m,x.cu?"Kutukan":""],effect:x=>[x.t==="good"?"Positif":x.t==="bad"?"Negatif":x.t],food:x=>["Lapar +"+x.f]}[k](x).filter(Boolean).join(" · ");
+      const b=mk("button","mc-row");b.type="button";
+      const m=mk("div","mc-row-m");m.append(mk("b","",x.d||x.r),mk("small","",sub));b.appendChild(m);
+      const key=k==="recipe"?x.k:x.n;
+      b.addEventListener("click",()=>{mcStack.push({kind:k==="recipe"?"item":k,key});mcRender();});
+      return b;
+    }
+    async function mcFill(list,count,tok){
+      try{
+        const all=await mcLoad(mcCat);if(tok!==mcTok)return;
+        const q=mcQ.trim().toLowerCase();
+        const rows=q?all.filter(x=>((x.d||x.r)+" "+(x.n||x.k)).toLowerCase().includes(q)):all;
+        count.textContent=rows.length.toLocaleString("id-ID")+" hasil";
+        const box=document.createDocumentFragment();
+        rows.slice(0,mcPageN).forEach(x=>box.appendChild(mcRowFor(mcCat,x)));
+        list.replaceChildren(box);
+        if(rows.length>mcPageN)list.appendChild(mkBtn("Muat lagi","mc-more",()=>{mcPageN+=60;mcFill(list,count,mcTok);}));
+        if(!rows.length)list.appendChild(mk("p","mc-state","Tidak ada hasil."));
+      }catch(e){list.replaceChildren(mk("p","mc-state","Gagal memuat: "+e.message));}
+    }
+    function mcCard(title,el){const c=mk("section","mc-card");c.appendChild(mk("h3","",title));c.appendChild(el);return c;}
+    function mcStats(pairs){const g=mk("div","mc-stats");pairs.forEach(([l,v])=>{if(v==null||v==="")return;const c=mk("div","mc-stat");c.append(mk("small","",l),mk("b","",String(v)));g.appendChild(c);});return g;}
+    function mcChips(arr,link){const l=mk("div","mc-chips");arr.forEach(a=>{if(link){const b=mkBtn(a,"mc-chip mc-link",()=>mcGoName(a));l.appendChild(b);}else l.appendChild(mk("span","mc-chip",a));});return l;}
+    async function mcGoName(dn){const m=await mcDnMap();const k=m.get(dn);if(k){mcStack.push({kind:"item",key:k});mcRender();}}
+    function mcGrid(r){
+      const g=mk("div","mc-rgrid");
+      const rows=r.t==="shaped"?r.g:[r.g];
+      const w=Math.max(...rows.map(x=>x.length));
+      g.style.gridTemplateColumns="repeat("+w+",1fr)";
+      rows.forEach(row=>{for(let i=0;i<w;i++){const c=row[i];const cell=c?mkBtn(c,"mc-cell",()=>mcGoName(c)):mk("span","mc-cell empty","");g.appendChild(cell);}});
+      return g;
+    }
+    function mcRecipeBox(rs,ing){
+      const box=mk("div","mc-recipes");
+      rs.forEach(r=>{
+        const row=mk("div","mc-recipe");row.appendChild(mcGrid(r));
+        const out=mk("div","mc-out");out.append(mk("span","","→"),ing?mkBtn(r.r+(r.c>1?" ×"+r.c:""),"mc-link",()=>{mcStack.push({kind:"item",key:r.k});mcRender();}):mk("b","",r.r+(r.c>1?" ×"+r.c:"")));
+        row.appendChild(out);box.appendChild(row);
+      });
+      return box;
+    }
+    async function mcDetail(kind,key){
+      const box=mk("div","mc-detail-in");
+      const head=(d,s)=>{const h=mk("div","mc-title");h.appendChild(mk("h2","",d));if(s)h.appendChild(mk("p","",s));return h;};
+      if(kind==="item"||kind==="block"){
+        const items=await mcLoad("item"),blocks=await mcLoad("block"),recipes=await mcLoad("recipe");
+        const it=items.find(x=>x.n===key),bl=blocks.find(x=>x.n===key);
+        if(!it&&!bl)return mk("p","mc-state","Data tidak ditemukan.");
+        const d=(it||bl).d;box.appendChild(head(d,key));
+        box.appendChild(mcCard("Info",mcStats([["Stack maks",(it||bl).s],["Tipe",bl?"Block":"Item"],["Hardness",bl&&bl.h],["Ketahanan ledakan",bl&&bl.r],["Cahaya",bl&&bl.l?bl.l:null],["Bisa ditambang",bl?(bl.dig?"Ya":"Tidak"):null],["Alat",bl&&bl.t&&bl.t.indexOf("/")>0?bl.t.split("/")[1]:null]])));
+        if(bl&&bl.tl&&bl.tl.length)box.appendChild(mcCard("Alat yang bisa memanen",mcChips(bl.tl,true)));
+        if(bl&&bl.dr&&bl.dr.length)box.appendChild(mcCard("Drop",mcChips(bl.dr,true)));
+        const made=recipes.filter(r=>r.k===key);
+        if(made.length)box.appendChild(mcCard("Cara membuat ("+made.length+")",mcRecipeBox(made,false)));
+        const flat=r=>(r.t==="shaped"?r.g.flat():r.g);
+        const used=recipes.filter(r=>r.k!==key&&flat(r).includes(d));
+        if(used.length)box.appendChild(mcCard("Dipakai untuk ("+used.length+")",mcRecipeBox(used.slice(0,40),true)));
+        if(used.length>40)box.appendChild(mk("p","mc-state","Menampilkan 40 dari "+used.length+" resep."));
+        return box;
+      }
+      const all=await mcLoad(kind),x=all.find(a=>a.n===key);if(!x)return mk("p","mc-state","Data tidak ditemukan.");
+      box.appendChild(head(x.d,x.n));
+      if(kind==="mob")box.appendChild(mcCard("Info",mcStats([["Tipe",x.ty],["Kategori",x.c],["Lebar",x.w],["Tinggi",x.h]])));
+      else if(kind==="biome")box.appendChild(mcCard("Info",mcStats([["Kategori",x.c],["Dimensi",x.dim],["Suhu",x.tp],["Hujan/salju",x.p?"Ya":"Tidak"]])));
+      else if(kind==="enchant"){box.appendChild(mcCard("Info",mcStats([["Level maks",x.m],["Kategori",x.c],["Hanya treasure",x.tr?"Ya":"Tidak"],["Kutukan",x.cu?"Ya":"Tidak"]])));
+        if(x.ex&&x.ex.length)box.appendChild(mcCard("Tidak bisa digabung dengan",mcChips(x.ex.map(e=>e.replace(/_/g," ")),false)));}
+      else if(kind==="effect")box.appendChild(mcCard("Info",mcStats([["Jenis",x.t==="good"?"Positif":x.t==="bad"?"Negatif":x.t]])));
+      else if(kind==="food")box.appendChild(mcCard("Info",mcStats([["Pemulihan lapar",x.f],["Saturation",x.s],["Stack maks",x.st]])));
+      return box;
+    }
+
     /* ===== Home: pilihan game ===== */
     const GAMES=[
       {key:"alchemia",name:"Alchemia Story",icon:"⚗",img:"alchemia-story-web-icon",on:true,status:"Tersedia",desc:"Guide, party finder, dan chat komunitas.",tools:[["guide","📖","Guide","Boss, item, drop, dan rune."],["party","⚔","Party Finder","Cari atau buat party run."],["global-chat","💬","Global Chat","Ngobrol dengan pemain lain."]]},
-      {key:"minecraft",name:"Minecraft",icon:"⛏",img:"minecraft-web-icon",on:true,status:"Segera",desc:"Halaman game sedang dirancang.",tools:[]},
+      {key:"minecraft",name:"Minecraft",icon:"⛏",img:"minecraft-web-icon",on:true,status:"Tersedia",desc:"Database block, item, resep, mob, biome, dan enchantment.",tools:[]},
       {key:"roblox",name:"Roblox",icon:"▣",img:"roblox-web-icon",on:true,status:"Segera",desc:"Halaman game sedang dirancang.",tools:[]},
       {key:"mh",name:"Monster Hunter",icon:"⚔",img:"monster-hunter-web-icon",on:true,status:"Tersedia",desc:"Database monster, senjata, armor, item, quest, dan skill.",tools:[]}
     ];
@@ -2927,6 +3036,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       const g=GAMES.find(x=>x.key===key);if(!g)return;
       if(!authState.loggedIn){navigate("login");showToast("Login dulu untuk membuka game.");return;}
       if(key==="mh"){activeGame="mh";navigate("mh");return;}
+      if(key==="minecraft"){activeGame="minecraft";navigate("mc");return;}
       navGame=key;activeGame=key;
       const body=document.getElementById("gameBody"),hub=mk("div","game-hub");
       {const hd=mk("div","game-head");hd.append(gameIcon(g),mk("h1","",g.name));hub.appendChild(hd);}
