@@ -394,23 +394,19 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       try{
         const client = await ensureSupabaseClient();
         if(authMode==="register"){
-          const email=document.getElementById("registerEmail").value.trim().toLowerCase();
           if(!/^[A-Za-z0-9_]{3,20}$/.test(username)) throw new Error("Nickname harus 3-20 karakter, hanya huruf, angka, dan underscore.");
-          if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Masukkan alamat email yang valid.");
           if(password.length<8) throw new Error("Password minimal 8 karakter.");
-          const availability=await callUsernameService({action:"check-username",username});
-          if(!availability.available) throw new Error("Nickname sudah dipakai atau tidak boleh digunakan.");
-          const {data,error}=await client.auth.signUp({email,password,options:{data:{username},emailRedirectTo:window.location.origin+window.location.pathname}});
-          if(error) throw error;
-          if(data.session){
-            rememberLoginEmail(email);
+          // Pendaftaran nickname-only ditangani Edge Function. Email internal .invalid dibuat di server.
+          const tokens=await callUsernameService({action:"register",username,password});
+          if(tokens.access_token&&tokens.refresh_token){
+            const {data,error}=await client.auth.setSession({access_token:tokens.access_token,refresh_token:tokens.refresh_token});
+            if(error) throw error;
             await applySession(data.session);
-            showToast("Akun berhasil dibuat dan email sudah terverifikasi.");
+            showToast("Akun berhasil dibuat. Selamat datang di Alcait!");
           }else{
             setAuthMode("login");
-            document.getElementById("loginIdentifier").value=email;
-            rememberLoginEmail(email);
-            showToast("Akun dibuat. Buka email untuk verifikasi, lalu login menggunakan email.");
+            document.getElementById("loginIdentifier").value=username;
+            showToast(tokens.message||"Akun berhasil dibuat. Silakan login dengan nickname.");
           }
         }else{
           if(identifier.includes("@")){
@@ -455,12 +451,10 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       document.getElementById("identifierLabel").textContent=registering?"Nickname":"Nickname / Email";
       document.getElementById("loginIdentifier").setAttribute("maxlength",registering?"20":"254");
       document.getElementById("loginIdentifier").setAttribute("autocomplete",registering?"username":"username");
-      document.getElementById("registerEmailField").hidden=!registering;
-      document.getElementById("registerEmail").required=registering;
       document.getElementById("loginPassword").setAttribute("autocomplete",registering?"new-password":"current-password");
-      document.getElementById("authHelp").innerHTML=registering
-        ?"Buat nickname, masukkan email aktif, lalu verifikasi email untuk mengaktifkan login email."
-        :"Masuk menggunakan nickname lama atau email yang sudah terhubung.";
+      document.getElementById("authHelp").textContent=registering
+        ?"Buat akun menggunakan nickname dan password. Email tidak diperlukan."
+        :"Masuk menggunakan nickname atau email yang sudah terhubung pada akun lama.";
       document.getElementById("loginIdentifier").placeholder=registering?"Buat nickname (3–20 karakter)":"Masukkan nickname atau email";
       document.getElementById("accountSuggestions").hidden=true;
     }
