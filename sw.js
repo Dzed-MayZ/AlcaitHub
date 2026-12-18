@@ -1,5 +1,5 @@
 /* AlcaitHub service worker: jaringan dulu, cache hanya cadangan saat offline. Supabase tidak pernah di-cache. */
-const CACHE="alcaithub-v0.43";
+const CACHE="alcaithub-v0.45";
 const SHELL=["./","./index.html","./style.css","./app.js","./manifest.json","./Assets/alcaithub-mark.webp","./Assets/alcaithub-mark-192.png","./Assets/alcaithub-mark-512.png","./Assets/alcaithub-splash.mp4"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
