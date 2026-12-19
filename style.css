@@ -1076,3 +1076,17 @@ html:not([data-theme="light"]) .chat-empty,html:not([data-theme="light"]) .empty
 @media(max-width:600px){.net-pill:not(.off) b{display:none}.net-pill:not(.off){padding:0 8px}.net-pill{height:28px}}
 @media(max-width:360px){.net-pill.off b{font-size:10px}}
 .topbar:after{display:none!important}
+
+/* ===== v0.47: header pas di HP (tanpa meluber) ===== */
+html,body{overflow-x:hidden;max-width:100vw}
+.topbar{box-sizing:border-box;max-width:100vw;gap:6px}
+.topbar .brand{min-width:0;flex:1 1 auto;overflow:hidden}
+.top-actions{flex:0 1 auto;min-width:0}
+@media(max-width:600px){
+  .brand small{display:none!important}
+  .profile-btn{padding:3px 6px 3px 4px;gap:4px;min-width:0}
+  .profile-name,#topRoleBadge{display:none!important}
+  .top-actions{gap:6px}
+  .icon-btn{width:38px;height:38px}
+  .net-pill.off{padding:0 8px}
+}
