@@ -1,11 +1,23 @@
-/* AlcaitHub service worker: jaringan dulu, cache hanya cadangan saat offline. Supabase tidak pernah di-cache. */
-const CACHE="alcaithub-v0.46";
+/* AlcaitHub service worker: halaman = jaringan dulu, cache cadangan saat offline. Data game (Assets/mc) dan library Supabase = cache dulu, diperbarui di belakang. API Supabase tidak pernah di-cache. */
+const CACHE="alcaithub-v0.47";
+const DATA="alcaithub-data-v1";
+const LIB=/^https:\/\/(cdn\.jsdelivr\.net|unpkg\.com)\/(npm\/)?@supabase\/supabase-js@/;
 const SHELL=["./","./index.html","./style.css","./app.js","./manifest.json","./Assets/alcaithub-mark.webp","./Assets/alcaithub-mark-192.png","./Assets/alcaithub-mark-512.png","./Assets/alcaithub-splash.mp4"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!==DATA).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
+function swr(r,cacheName){
+  return caches.open(cacheName).then(c=>c.match(r).then(m=>{
+    const net=fetch(r).then(res=>{if(res.ok||res.type==="opaque")c.put(r,res.clone());return res;});
+    if(m){net.catch(()=>{});return m;}
+    return net;
+  }));
+}
 self.addEventListener("fetch",e=>{
   const r=e.request,u=new URL(r.url);
-  if(r.method!=="GET"||u.origin!==location.origin)return;
+  if(r.method!=="GET")return;
+  if(LIB.test(r.url)){e.respondWith(swr(r,DATA));return;}
+  if(u.origin!==location.origin)return;
+  if(/\/Assets\/mc\//.test(u.pathname)){e.respondWith(swr(r,DATA));return;}
   e.respondWith(fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(CACHE).then(c=>c.put(r,cp));}return res;}).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match("./index.html"))));
 });
 self.addEventListener("push",e=>{

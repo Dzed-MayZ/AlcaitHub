@@ -1,3 +1,52 @@
+/* ===== v0.47: offline + status koneksi ===== */
+const OFF=(function(){
+  const DB="alcait_offline",ST="q";let dbp=null;
+  function open(){if(dbp)return dbp;dbp=new Promise((res,rej)=>{try{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(ST);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});dbp.catch(()=>{dbp=null;});return dbp;}
+  async function put(k,v){try{const d=await open();d.transaction(ST,"readwrite").objectStore(ST).put({v,t:Date.now()},k);}catch(e){}}
+  async function get(k){try{const d=await open();return await new Promise(res=>{const r=d.transaction(ST).objectStore(ST).get(k);r.onsuccess=()=>res(r.result?r.result.v:undefined);r.onerror=()=>res(undefined);});}catch(e){return undefined;}}
+  async function clear(){try{const d=await open();d.transaction(ST,"readwrite").objectStore(ST).clear();}catch(e){}}
+  function isNetErr(e){return navigator.onLine===false||/failed to fetch|networkerror|network request|load failed|fetch/i.test(String((e&&e.message)||e||""));}
+  return{put,get,clear,isNetErr};
+})();
+function offlineStoredUser(){
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k)){const j=JSON.parse(localStorage.getItem(k));if(j&&j.user&&j.user.id)return j.user;}}}catch(e){}
+  return null;
+}
+document.addEventListener("DOMContentLoaded",()=>{
+  const pill=document.getElementById("netPill"),banner=document.getElementById("netBanner");
+  function upd(first){
+    const on=navigator.onLine!==false;
+    document.body.classList.toggle("is-offline",!on);
+    if(pill){pill.classList.toggle("off",!on);pill.querySelector("b").textContent=on?"Online":"Offline";pill.title=on?"Terhubung ke internet":"Tidak ada internet. Data tersimpan tetap bisa dibuka.";}
+    if(banner)banner.hidden=on;
+    if(!first&&typeof showToast==="function")showToast(on?"Kembali online.":"Anda sedang offline. Data yang tersimpan tetap bisa dibuka.");
+    if(on&&!first&&window.alcaitOnBackOnline)window.alcaitOnBackOnline();
+  }
+  upd(true);
+  window.addEventListener("online",()=>upd(false));
+  window.addEventListener("offline",()=>upd(false));
+  const btn=document.getElementById("offlineBtn");
+  if(btn)btn.addEventListener("click",async()=>{
+    if(!("caches" in window)){showToast("Browser ini belum mendukung penyimpanan offline.");return;}
+    if(navigator.onLine===false){showToast("Perlu internet untuk menyimpan data.");return;}
+    if(btn.disabled)return;btn.disabled=true;const label=btn.textContent;
+    const mc=["blocks","items","recipes","entities","biomes","enchants","effects","foods"],be=["blocks","items","recipes","entities","biomes","enchants","effects"];
+    const urls=["Assets/mc/icons.png"].concat(mc.map(x=>"Assets/mc/"+x+".json"),be.map(x=>"Assets/mc/be/"+x+".json"));
+    let done=0,bytes=0,fail=0;
+    try{
+      try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+      const c=await caches.open("alcaithub-data-v1");
+      for(const u of urls){
+        btn.textContent="⬇ Menyimpan "+(done+1)+"/"+urls.length+"…";
+        try{const r=await fetch(u,{cache:"reload"});if(!r.ok)throw 0;const b=await r.clone().blob();bytes+=b.size;await c.put(u,r);}catch(e){fail++;}
+        done++;
+      }
+      try{localStorage.setItem("alcait_offline_saved",String(Date.now()));}catch(e){}
+      showToast(fail?"Tersimpan sebagian ("+(urls.length-fail)+"/"+urls.length+" file). Coba lagi saat koneksi stabil.":"Tersimpan untuk offline ("+(bytes/1048576).toFixed(1)+" MB): data & ikon Minecraft.");
+    }catch(e){showToast("Gagal menyimpan: "+(e&&e.message||e));}
+    btn.textContent=label;btn.disabled=false;
+  });
+});
 (function(){
   const KEY="alcait_theme",NAMES={auto:"Otomatis",light:"Terang",dark:"Gelap"},ORDER=["auto","light","dark"];
   function get(){try{const v=localStorage.getItem(KEY);return NAMES[v]?v:"auto";}catch(e){return "auto";}}
@@ -454,7 +503,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       await pushUnsubscribeThisDevice();
       const {error}=await supabaseClient.auth.signOut();
       if(error){showToast(error.message);return;}
-      stopChatRealtime();stopUnreadNotifications();resetPartyState();document.body.classList.remove("chat-page-active");
+      OFF.clear();stopChatRealtime();stopUnreadNotifications();resetPartyState();document.body.classList.remove("chat-page-active");
       currentUser=null;authState={loggedIn:false,role:"guest"};profile={username:"",ign:"",job:"",level:"",server:"",hours:"",avatar:""};chatAvatars.clear();
       renderProfile();profileMenu.classList.remove("open");navigate("home");showToast("Berhasil keluar.");
     });
@@ -466,6 +515,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     const AUTH_HASH=(function(){const h=location.hash||"";return{recovery:/type=recovery/.test(h),signup:/type=signup|type=email_change|type=magiclink/.test(h),expired:/error_code=otp_expired|error=access_denied/.test(h)};})();
     function authMsg(err){
       const raw=String((err&&err.message)||err||"");const m=raw.toLowerCase();const code=String((err&&err.code)||"").toLowerCase();
+      if(navigator.onLine===false||/failed to fetch|networkerror|load failed|library supabase/.test(m))return "Tidak ada koneksi internet. Sambungkan dulu lalu coba lagi.";
       if(/invalid login credentials|invalid_credentials/.test(m+code))return "Nickname/email atau password salah.";
       if(/email not confirmed|email_not_confirmed/.test(m+code))return "Email belum dikonfirmasi. Buka email Anda atau kirim ulang link konfirmasi.";
       if(/already registered|already been registered|user_already_exists|email_exists/.test(m+code))return "Email ini sudah terdaftar. Silakan login atau gunakan Lupa password.";
@@ -585,7 +635,15 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       currentUser=session.user;
       const role=currentUser.app_metadata?.role||"member";
       authState={loggedIn:true,role};
-      await loadProfileFromSupabase();
+      try{
+        await loadProfileFromSupabase();
+        try{const p={...profile};delete p.avatar;localStorage.setItem("alcait_prof_"+currentUser.id,JSON.stringify(p));}catch(e){}
+      }catch(err){
+        if(!OFF.isNetErr(err))throw err;
+        authOffline=true;
+        try{const p=JSON.parse(localStorage.getItem("alcait_prof_"+currentUser.id)||"null");if(p)profile={...profile,...p};}catch(e){}
+        if(!profile.username)profile.username=currentUser.user_metadata?.username||"";
+      }
       startUnreadNotifications().catch(()=>{});
       renderProfile();
       if(currentPage==="login"){navigate("home");navRestored=true;}
@@ -617,6 +675,8 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       if(error){showToast("Gagal menyimpan profil: "+friendlyDbError(error));return;}
       renderProfile();navigate("profile");showToast("Profil berhasil disimpan.");
     }
+    let authOffline=false;
+    window.alcaitOnBackOnline=()=>{if(authOffline){authOffline=false;restoreAuthSession();}};
     async function restoreAuthSession(){
       try{
         const client = await ensureSupabaseClient();
@@ -633,12 +693,16 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         client.auth.onAuthStateChange((event,session)=>{
           if(event==="PASSWORD_RECOVERY"){openNewPassword();return;}
           if(event==="SIGNED_OUT"){
-            stopUnreadNotifications();currentUser=null;authState={loggedIn:false,role:"guest"};profile={username:"",ign:"",job:"",level:"",server:"",hours:"",avatar:""};renderProfile();
+            OFF.clear();stopUnreadNotifications();currentUser=null;authState={loggedIn:false,role:"guest"};profile={username:"",ign:"",job:"",level:"",server:"",hours:"",avatar:""};renderProfile();
           }else if(session&&["SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED"].includes(event)){
             Promise.resolve().then(()=>applySession(session)).catch(error=>showToast("Gagal memuat akun: "+error.message));
           }
         });
-      }catch(error){showToast("Supabase belum tersambung: "+error.message);}
+      }catch(error){
+        const u=OFF.isNetErr(error)?offlineStoredUser():null;
+        if(u){authOffline=true;try{const sv=localStorage.getItem("alcait_avatar_"+u.id)||"";profile.avatar=sv;await applySession({user:u});}catch(e2){showToast("Mode offline: "+e2.message);}}
+        else showToast(OFF.isNetErr(error)?"Tidak ada koneksi internet.":"Supabase belum tersambung: "+error.message);
+      }
     }
 
     const AVATAR_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
@@ -2347,7 +2411,11 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     try{const g=localStorage.getItem("alcait_mh_game");if(g==="mhfu"||g==="mhgu")mhGame=g;}catch(e){}
 
     function mhSafe(q){return String(q||"").replace(/[%,()*_\\]/g," ").trim().slice(0,60);}
-    async function mhRun(q){const r=await q;if(r.error)throw new Error(r.error.message||"query gagal");return r.data||[];}
+    async function mhRun(q){
+      const key=q&&q.url&&(!q.method||q.method==="GET")?"q:"+String(q.url):null;
+      try{const r=await q;if(r.error)throw new Error(r.error.message||"query gagal");const d=r.data||[];if(key)OFF.put(key,d);return d;}
+      catch(e){if(key&&OFF.isNetErr(e)){const c=await OFF.get(key);if(c!==undefined)return c;}throw e;}
+    }
     async function mhSb(){return await ensureSupabaseClient();}
     async function mhNames(kind,ids){
       const t=MH_TBL[kind];const out=new Map();if(!t)return out;
@@ -2433,7 +2501,11 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     function mhGInfo(k){return MH_GINFO.find(g=>g.k===k)||MH_GINFO[2];}
     function mhCatLabel(k){return (MH_CATS.find(c=>c[0]===k)||["",k])[1];}
     function mhAvail(cat){return (MH_AVAIL[mhGame]||[]).includes(cat);}
-    async function mhRunC(q){const r=await q;if(r.error)throw new Error(r.error.message||"query gagal");return {rows:r.data||[],count:r.count};}
+    async function mhRunC(q){
+      const key=q&&q.url&&(!q.method||q.method==="GET")?"c:"+String(q.url):null;
+      try{const r=await q;if(r.error)throw new Error(r.error.message||"query gagal");const d={rows:r.data||[],count:r.count};if(key)OFF.put(key,d);return d;}
+      catch(e){if(key&&OFF.isNetErr(e)){const c=await OFF.get(key);if(c!==undefined)return c;}throw e;}
+    }
 
     let mhEls=null,mhCatQ="",mhSort="",mhView="cat",mhPrev="cat",mhCat="monster",mhScope="game",mhSCat="";
     function loadMh(){mhStack=[];mhView="cat";mhCat="monster";mhCatQ="";mhFilter={};mhQuery="";mhSort="";renderMh();}

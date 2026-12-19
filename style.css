@@ -1065,3 +1065,14 @@ html:not([data-theme="light"]) .chat-bar,html:not([data-theme="light"]) .chat-hi
 html:not([data-theme="light"]) .chat-top{background:linear-gradient(#35213f,#24102b)}
 html:not([data-theme="light"]) .chat-empty,html:not([data-theme="light"]) .empty-state{color:#b9a98f}
 }
+
+/* ===== v0.47: status online/offline ===== */
+.net-pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;border:1px solid rgba(241,213,140,.35);background:rgba(255,255,255,.06);color:#f1d58c;font:600 11px/1 Georgia,serif;white-space:nowrap}
+.net-pill i{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.22)}
+.net-pill.off{background:#7a4a0e;border-color:#f5b44a;color:#fff4dc}
+.net-pill.off i{background:#fbbf24;box-shadow:0 0 0 3px rgba(251,191,36,.3)}
+.net-banner{position:sticky;top:58px;z-index:40;padding:8px 14px;text-align:center;font-size:12.5px;line-height:1.4;background:#7a4a0e;color:#fff4dc;border-bottom:2px solid #f5b44a}
+.net-banner[hidden]{display:none}
+@media(max-width:600px){.net-pill:not(.off) b{display:none}.net-pill:not(.off){padding:0 8px}.net-pill{height:28px}}
+@media(max-width:360px){.net-pill.off b{font-size:10px}}
+.topbar:after{display:none!important}
