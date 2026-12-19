@@ -5,12 +5,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; connect-src 'self' https://prcsvohwaqtqskueakhj.supabase.co wss://prcsvohwaqtqskueakhj.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#29132f">
-  <meta name="alcait-version" content="0.45">
+  <meta name="alcait-version" content="0.46">
   <title>Alcait | Community Hub</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/webp" href="Assets/alcaithub-mark.webp">
   <link rel="apple-touch-icon" href="Assets/alcaithub-mark.webp">
-  <link rel="stylesheet" href="style.css?v=0.45"> <style>
+  <link rel="stylesheet" href="style.css?v=0.46"> <style>
     .pwa-install-panel{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:15px}
     .pwa-install-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 17px;font-weight:800;border-radius:11px}
     .pwa-install-btn:disabled{opacity:.65;cursor:wait}
@@ -29,6 +29,7 @@
         <button class="profile-btn" id="profileMenuBtn" aria-label="Menu akun"><span class="avatar" id="topAvatar">G</span><span class="profile-name" id="topName">Guest</span><span id="topRoleBadge" class="account-role-badge" hidden></span><span>⌄</span></button>
         <div class="profile-menu" id="profileMenu">
           <div class="auth-state" id="authStateLabel">Belum login · Guest</div>
+          <button type="button" id="themeBtn">◐ Tema: Otomatis</button>
           <button type="button" id="accountLoginBtn">↪ Masuk / Daftar</button>
           <button type="button" id="accountProfileBtn">◎ Profil Saya</button>
           <button type="button" id="accountDeveloperBtn" class="developer-only">⌘ Developer Console</button>
@@ -88,13 +89,13 @@
             <div class="home-tabs" role="tablist">
               <button type="button" class="home-tab active" role="tab" data-tab="updates">Pembaruan</button>
               <button type="button" class="home-tab" role="tab" data-tab="soon">Akan datang</button>
-              <span class="home-feature-status home-ver">19 Des 2026 · v0.45</span>
+              <span class="home-feature-status home-ver">19 Des 2026 · v0.46</span>
             </div>
             <div class="home-feature-list" id="homeUpdateList">
+              <div class="home-feature-item"><span class="home-feature-icon">🌗</span><div><b>Mode Terang/Gelap</b><p>Tampilan bisa otomatis mengikuti HP, atau dipilih sendiri lewat menu profil.</p></div><span class="home-feature-status">Baru</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">✉</span><div><b>Login Email Lengkap</b><p>Layar cek email setelah daftar, kirim ulang konfirmasi, lupa password, dan pesan error yang jelas.</p></div><span class="home-feature-status">Baru</span></div>
+              <div class="home-feature-item"><span class="home-feature-icon">🎨</span><div><b>Tema Monster Hunter &amp; Minecraft</b><p>Warna dan gaya disamakan dengan Home, plus ciri khas tiap game dan tampilan HP lebih rapi.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">🧱</span><div><b>Ikon Item Minecraft</b><p>Block, item, dan resep Minecraft kini punya ikon, termasuk grid crafting bergambar.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">⛏</span><div><b>Database Minecraft</b><p>Block, item, resep, mob, biome, dan enchantment untuk Java 26.1 dan Bedrock 1.26.70.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">✨</span><div><b>Animasi Pembuka</b><p>Saat aplikasi dibuka, logo AlcaitHub tampil dengan animasi singkat. Ketuk layar untuk melewati.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">🐉</span><div><b>Tampilan Monster Hunter Minimalis</b><p>Menu utama berisi kartu monster. Klik kartu untuk detail: General, Damage·Item, dan Quest.</p></div><span class="home-feature-status">Baru</span></div>
               </div>
             <button type="button" class="home-more" id="homeMore">Lihat semua pembaruan</button>
             <div class="home-feature-list" id="homeSoonList" hidden>
@@ -123,6 +124,7 @@
             <div class="field" style="margin-top:13px"><label for="loginPassword">Password</label><input id="loginPassword" type="password" placeholder="Minimal 8 karakter" minlength="8" autocomplete="current-password" required></div>
             <div class="form-actions"><button type="submit" class="btn btn-primary">Masuk</button><button type="button" class="btn btn-outline" id="registerInfoBtn">Daftar akun</button><button type="button" class="btn btn-outline" id="registerBackBtn">← Kembali ke Home</button></div>
           </form>
+          <p style="margin:12px 0 0;text-align:right"><button type="button" class="an-link" id="forgotBtn">Lupa password?</button></p>
           <div class="notice" id="authHelp" style="margin-top:16px">Masuk menggunakan nickname lama atau email yang sudah terhubung.</div>
         </section>
       </div>
@@ -355,6 +357,7 @@
   <footer><span>© 2026 Dzed. All rights reserved.</span><span>Developer: Dzed · Guide Editor: Aizu, Raiden ei, Renesha, YAMA S</span></footer>
   <div class="toast" id="toast" role="status"></div>
 
-  <script src="app.js?v=0.45"></script>
+  <div id="authNotice" class="auth-notice" role="dialog" aria-live="polite" hidden></div>
+  <script src="app.js?v=0.46"></script>
 </body>
 </html>

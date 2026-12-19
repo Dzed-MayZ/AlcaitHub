@@ -1,4 +1,17 @@
 (function(){
+  const KEY="alcait_theme",NAMES={auto:"Otomatis",light:"Terang",dark:"Gelap"},ORDER=["auto","light","dark"];
+  function get(){try{const v=localStorage.getItem(KEY);return NAMES[v]?v:"auto";}catch(e){return "auto";}}
+  function apply(m){const r=document.documentElement;if(m==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",m);
+    const mc=document.querySelector('meta[name="theme-color"]');
+    const dark=m==="dark"||(m==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
+    if(mc)mc.setAttribute("content",dark?"#1d1124":"#35213f");
+    const b=document.getElementById("themeBtn");if(b)b.textContent="◐ Tema: "+NAMES[m];}
+  apply(get());
+  document.addEventListener("DOMContentLoaded",()=>{apply(get());const b=document.getElementById("themeBtn");
+    if(b)b.addEventListener("click",e=>{e.stopPropagation();const n=ORDER[(ORDER.indexOf(get())+1)%3];try{localStorage.setItem(KEY,n);}catch(x){}apply(n);});});
+  if(window.matchMedia)try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>apply(get()));}catch(e){}
+})();
+(function(){
   const el=document.getElementById("splash"),v=document.getElementById("splashVid");
   if(!el||!v)return;
   let done=false;
@@ -402,6 +415,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
           if(!availability.available) throw new Error("Nickname sudah dipakai atau tidak boleh digunakan.");
           const {data,error}=await client.auth.signUp({email,password,options:{data:{username},emailRedirectTo:window.location.origin+window.location.pathname}});
           if(error) throw error;
+          if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0) throw new Error("already registered");
           if(data.session){
             rememberLoginEmail(email);
             await applySession(data.session);
@@ -410,7 +424,8 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
             setAuthMode("login");
             document.getElementById("loginIdentifier").value=email;
             rememberLoginEmail(email);
-            showToast("Akun dibuat. Buka email untuk verifikasi, lalu login menggunakan email.");
+            document.getElementById("loginPassword").value="";
+            showAuthNotice("signup",email);
           }
         }else{
           if(identifier.includes("@")){
@@ -426,10 +441,14 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
           }
           showToast("Berhasil login ke Alcait.");
         }
-      }catch(error){showToast(error.message||"Autentikasi gagal. Coba lagi.");}
+      }catch(error){
+        const msg=authMsg(error);showToast(msg);
+        if(/belum dikonfirmasi/.test(msg)&&identifier.includes("@"))showAuthNotice("signup",identifier.toLowerCase());
+      }
       finally{submit.disabled=false;}
     });
     document.getElementById("registerInfoBtn").addEventListener("click",()=>setAuthMode("register"));
+    document.getElementById("forgotBtn").addEventListener("click",openForgotPassword);
     document.getElementById("registerBackBtn").addEventListener("click",function(event){event.preventDefault();window.alcaitHandleAuthBack();});
     document.getElementById("accountLogoutBtn").addEventListener("click",async()=>{
       await pushUnsubscribeThisDevice();
@@ -443,12 +462,104 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     document.getElementById("closeMenu").addEventListener("click",closeDrawer);
     backdrop.addEventListener("click",closeDrawer);
 
+    /* ===== v0.46: alur email (cek email, kirim ulang, lupa password) ===== */
+    const AUTH_HASH=(function(){const h=location.hash||"";return{recovery:/type=recovery/.test(h),signup:/type=signup|type=email_change|type=magiclink/.test(h),expired:/error_code=otp_expired|error=access_denied/.test(h)};})();
+    function authMsg(err){
+      const raw=String((err&&err.message)||err||"");const m=raw.toLowerCase();const code=String((err&&err.code)||"").toLowerCase();
+      if(/invalid login credentials|invalid_credentials/.test(m+code))return "Nickname/email atau password salah.";
+      if(/email not confirmed|email_not_confirmed/.test(m+code))return "Email belum dikonfirmasi. Buka email Anda atau kirim ulang link konfirmasi.";
+      if(/already registered|already been registered|user_already_exists|email_exists/.test(m+code))return "Email ini sudah terdaftar. Silakan login atau gunakan Lupa password.";
+      if(/rate limit|over_email_send_rate_limit|too many|security purposes/.test(m+code))return "Terlalu banyak permintaan. Tunggu 1–2 menit lalu coba lagi.";
+      if(/weak_password|password should be|at least/.test(m+code))return "Password terlalu lemah. Gunakan minimal 8 karakter dengan campuran huruf dan angka.";
+      if(/same password|same_password/.test(m+code))return "Password baru tidak boleh sama dengan password lama.";
+      if(/expired|otp_expired|invalid.*token|token.*invalid/.test(m+code))return "Link sudah kedaluwarsa atau tidak valid. Minta link baru.";
+      if(/failed to fetch|network|load failed/.test(m))return "Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.";
+      return raw||"Terjadi kesalahan. Coba lagi.";
+    }
+    function authMailLink(email){
+      const d=(email.split("@")[1]||"").toLowerCase();
+      if(/^(gmail|googlemail)\./.test(d))return ["Buka Gmail","https://mail.google.com/"];
+      if(/^(outlook|hotmail|live|msn)\./.test(d))return ["Buka Outlook","https://outlook.live.com/mail/"];
+      if(/^yahoo\./.test(d))return ["Buka Yahoo Mail","https://mail.yahoo.com/"];
+      return null;
+    }
+    function closeAuthNotice(){const n=document.getElementById("authNotice");if(n){n.hidden=true;n.replaceChildren();}document.body.classList.remove("notice-open");}
+    function showAuthNotice(kind,email){
+      const root=document.getElementById("authNotice");if(!root)return;
+      try{sessionStorage.setItem("alcait_pending_"+kind,email);}catch(e){}
+      const recovery=kind==="recovery";
+      const card=mk("div","an-card");
+      const band=mk("div","an-band");band.append(mk("div","an-ico","✉"),mk("h2","",recovery?"Cek email untuk reset password":"Cek email Anda"));
+      const body=mk("div","an-body");
+      body.appendChild(mk("p","an-lead",recovery?"Kami mengirim link reset password ke:":"Kami mengirim link konfirmasi ke:"));
+      body.appendChild(mk("p","an-mail",email));
+      const steps=mk("ol","an-steps");
+      (recovery?["Buka email dari AlcaitHub","Ketuk link di dalamnya","Buat password baru, lalu login"]:["Buka email dari AlcaitHub","Ketuk tombol konfirmasi di email","Kembali ke sini dan login"]).forEach(s=>steps.appendChild(mk("li","",s)));
+      body.appendChild(steps);
+      body.appendChild(mk("p","an-hint","Belum masuk? Periksa folder Spam atau Promosi. Email bisa tiba dalam beberapa menit."));
+      const acts=mk("div","an-actions");
+      const ml=authMailLink(email);
+      if(ml){const a=mk("a","btn btn-primary",ml[0]);a.href=ml[1];a.target="_blank";a.rel="noopener noreferrer";acts.appendChild(a);}
+      const resend=mkBtn("Kirim ulang email","btn btn-outline",async()=>{
+        resend.disabled=true;
+        try{
+          const client=await ensureSupabaseClient();
+          const redirect=window.location.origin+window.location.pathname;
+          const r=recovery?await client.auth.resetPasswordForEmail(email,{redirectTo:redirect}):await client.auth.resend({type:"signup",email,options:{emailRedirectTo:redirect}});
+          if(r.error)throw r.error;
+          showToast("Email dikirim ulang ke "+email+".");
+        }catch(e){showToast(authMsg(e));}
+        let s=60;resend.textContent="Kirim ulang ("+s+")";
+        const t=setInterval(()=>{s--;if(s<=0){clearInterval(t);resend.disabled=false;resend.textContent="Kirim ulang email";}else resend.textContent="Kirim ulang ("+s+")";},1000);
+      });
+      acts.appendChild(resend);
+      acts.appendChild(mkBtn(recovery?"Kembali ke login":"Sudah konfirmasi, masuk","btn "+(ml?"btn-outline":"btn-primary"),()=>{closeAuthNotice();setAuthMode("login");document.getElementById("loginIdentifier").value=email;navigate("login");}));
+      if(!recovery)acts.appendChild(mkBtn("Salah email? Daftar ulang","an-link",()=>{closeAuthNotice();setAuthMode("register");navigate("login");}));
+      body.appendChild(acts);
+      card.append(band,body);root.replaceChildren(card);root.hidden=false;document.body.classList.add("notice-open");
+    }
+    function openForgotPassword(){
+      const wrap=mk("div");
+      wrap.appendChild(mk("p","guide-note","Masukkan email akun Anda. Kami kirim link untuk membuat password baru."));
+      const inp=mk("input");inp.type="email";inp.maxLength=254;inp.placeholder="email@contoh.com";inp.autocomplete="email";inp.setAttribute("aria-label","Email");
+      const cur=document.getElementById("loginIdentifier").value.trim();if(cur.includes("@"))inp.value=cur;
+      wrap.appendChild(inp);
+      openModal("Lupa password",wrap,"Kirim link",async()=>{
+        const email=inp.value.trim().toLowerCase();
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showToast("Masukkan alamat email yang valid.");return false;}
+        try{
+          const client=await ensureSupabaseClient();
+          const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+          if(error)throw error;
+          showAuthNotice("recovery",email);
+        }catch(e){showToast(authMsg(e));return false;}
+      });
+    }
+    function openNewPassword(){
+      const wrap=mk("div");
+      wrap.appendChild(mk("p","guide-note","Buat password baru untuk akun Anda (minimal 8 karakter)."));
+      const a=mk("input"),b=mk("input");
+      [a,b].forEach((i,n)=>{i.type="password";i.minLength=8;i.maxLength=72;i.autocomplete="new-password";i.placeholder=n?"Ulangi password baru":"Password baru";i.setAttribute("aria-label",i.placeholder);i.style.marginBottom="8px";wrap.appendChild(i);});
+      openModal("Password baru",wrap,"Simpan password",async()=>{
+        if(a.value.length<8){showToast("Password minimal 8 karakter.");return false;}
+        if(a.value!==b.value){showToast("Kedua password tidak sama.");return false;}
+        try{
+          const client=await ensureSupabaseClient();
+          const {error}=await client.auth.updateUser({password:a.value});
+          if(error)throw error;
+          showToast("Password berhasil diganti.");
+          history.replaceState(null,"",location.pathname+location.search);
+        }catch(e){showToast(authMsg(e));return false;}
+      });
+    }
+
     function setAuthMode(mode){
       authMode=mode;
       const registering=mode==="register";
       document.getElementById("authFormTitle").textContent=registering?"Buat akun":"Login";
       document.querySelector('#loginForm button[type="submit"]').textContent=registering?"Daftar":"Masuk";
       document.getElementById("registerInfoBtn").hidden=registering;
+      const fg=document.getElementById("forgotBtn");if(fg)fg.hidden=registering;
       document.getElementById("registerBackBtn").hidden=false;
       document.getElementById("registerBackBtn").textContent=registering?"← Kembali ke Login":"← Kembali ke Home";
       document.getElementById("loginIdentifier").required=true;
@@ -516,7 +627,11 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
           profile.avatar=savedAvatar;
           await applySession(data.session);
         }else restoreNav(false);
+        if(AUTH_HASH.expired&&!data.session){showToast("Link sudah kedaluwarsa atau tidak valid. Minta link baru lewat Daftar atau Lupa password.");history.replaceState(null,"",location.pathname+location.search);}
+        else if(AUTH_HASH.recovery&&data.session){openNewPassword();}
+        else if(AUTH_HASH.signup&&data.session){showToast("Email berhasil dikonfirmasi. Selamat datang di Alcait!");history.replaceState(null,"",location.pathname+location.search);}
         client.auth.onAuthStateChange((event,session)=>{
+          if(event==="PASSWORD_RECOVERY"){openNewPassword();return;}
           if(event==="SIGNED_OUT"){
             stopUnreadNotifications();currentUser=null;authState={loggedIn:false,role:"guest"};profile={username:"",ign:"",job:"",level:"",server:"",hours:"",avatar:""};renderProfile();
           }else if(session&&["SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED"].includes(event)){
@@ -2324,7 +2439,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     function loadMh(){mhStack=[];mhView="cat";mhCat="monster";mhCatQ="";mhFilter={};mhQuery="";mhSort="";renderMh();}
     function renderMh(){
       const root=document.getElementById("mhBody");if(!root)return;
-      const wrap=mk("div","mh-theme");
+      const wrap=mk("div","mh-theme gt");
       const top=mk("div","mh-top");
       const back=mkBtn("←","mh-back",mhUp);back.setAttribute("aria-label","Kembali");
       const title=mk("b","mh-top-title","Monster Hunter");
@@ -2914,7 +3029,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
 
     /* ===== v0.43: Database Minecraft (Java 26.1; data statis dari PrismarineJS/minecraft-data, MIT) ===== */
     const MC_VER="26.1";
-    const MC_CATS=[["block","Block"],["item","Item"],["recipe","Resep"],["mob","Mob"],["biome","Biome"],["enchant","Enchant"],["effect","Efek"],["food","Makanan"]];
+    const MC_CATS=[["block","Block","🧱"],["item","Item","🎒"],["recipe","Resep","🛠"],["mob","Mob","🐷"],["biome","Biome","🌲"],["enchant","Enchant","✨"],["effect","Efek","🧪"],["food","Makanan","🍖"]];
     const MC_FILES={block:"blocks",item:"items",recipe:"recipes",mob:"entities",biome:"biomes",enchant:"enchants",effect:"effects",food:"foods"};
     const mcData={};let mcEd=(function(){try{return localStorage.getItem("alcait_mc_ed")==="be"?"be":"java";}catch(e){return "java";}})();
     const MC_EDS={java:["Java","26.1"],be:["Bedrock","1.26.70"]};
@@ -2935,10 +3050,10 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
     function loadMc(){mcStack=[];mcCat="block";mcQ="";renderMc();}
     function renderMc(){
       const root=document.getElementById("mcBody");if(!root)return;
-      const wrap=mk("div","mc-theme"),top=mk("div","mc-top");
+      const wrap=mk("div","mc-theme gt"),top=mk("div","mc-top");
       const back=mkBtn("←","mc-back",()=>{if(mcStack.length){mcStack.pop();mcRender();}else navigate("home");});back.setAttribute("aria-label","Kembali");
       const t=mk("div","mc-top-t");t.append(mk("b","","Minecraft"),mk("small","","Database block, item, resep, dan mob"));
-      top.append(back,t);
+      top.append(back,t);const gr=mk("div","mc-grass");wrap.appendChild(gr);
       const area=mk("div","mc-area");wrap.append(top,area);root.replaceChildren(wrap);mcEls={area};mcRender();
     }
     let mcEls=null;
@@ -2949,11 +3064,11 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         mcDetail(cur.kind,cur.key).then(el=>{if(tok===mcTok)box.replaceChildren(el);}).catch(e=>{if(tok===mcTok)box.replaceChildren(mk("p","mc-state","Gagal memuat: "+e.message));});
         window.scrollTo({top:0,behavior:"instant"});return;
       }
-      const eds=mk("div","mc-tabs mc-eds");
-      Object.keys(MC_EDS).forEach(k=>eds.appendChild(mkBtn(MC_EDS[k][0]+" "+MC_EDS[k][1],"mc-tab"+(k===mcEd?" active":""),()=>{if(k===mcEd)return;mcEd=k;try{localStorage.setItem("alcait_mc_ed",k);}catch(e){}if(k==="be"&&mcCat==="food")mcCat="block";mcQ="";mcPageN=60;mcRender();})));
+      const eds=mk("div","mc-hotbar");
+      Object.keys(MC_EDS).forEach(k=>eds.appendChild(mkBtn(MC_EDS[k][0]+" "+MC_EDS[k][1],"mc-hot"+(k===mcEd?" active":""),()=>{if(k===mcEd)return;mcEd=k;try{localStorage.setItem("alcait_mc_ed",k);}catch(e){}if(k==="be"&&mcCat==="food")mcCat="block";mcQ="";mcPageN=60;mcRender();})));
       const note=mk("p","mc-note",mcEd==="be"?"Bedrock: block dan item 1.26.70. Resep 1.19.10, mob 1.21.80, biome 1.21.60, enchant 1.19.1 (belum diperbarui di sumber data).":"Java Edition 26.1. Versi 26.4 menyusul.");
-      const tabs=mk("div","mc-tabs");
-      MC_CATS.filter(c=>!(mcEd==="be"&&c[0]==="food")).forEach(([k,l])=>tabs.appendChild(mkBtn(l,"mc-tab"+(k===mcCat?" active":""),()=>{mcCat=k;mcQ="";mcPageN=60;mcRender();})));
+      const tabs=mk("div","mc-slots");
+      MC_CATS.filter(c=>!(mcEd==="be"&&c[0]==="food")).forEach(([k,l,em])=>{const b=mkBtn("","mc-slot"+(k===mcCat?" active":""),()=>{mcCat=k;mcQ="";mcPageN=60;mcRender();});b.append(mk("span","mc-slot-i",em),mk("span","mc-slot-l",l));tabs.appendChild(b);});
       const inp=mk("input","mc-input");inp.type="search";inp.maxLength=60;inp.placeholder="Cari "+(MC_CATS.find(c=>c[0]===mcCat)[1]).toLowerCase()+"…";inp.value=mcQ;inp.setAttribute("aria-label","Cari");
       const count=mk("p","mc-count",""),list=mk("div","mc-list");
       area.replaceChildren(eds,note,tabs,inp,count,list);
