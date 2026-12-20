@@ -1,6 +1,6 @@
 /* AlcaitHub service worker: halaman = jaringan dulu, cache cadangan saat offline. Data game (Assets/mc) dan library Supabase = cache dulu, diperbarui di belakang. API Supabase tidak pernah di-cache. */
-const CACHE="alcaithub-v0.47.1";
-const DATA="alcaithub-data-v1";
+const CACHE="alcaithub-v0.48";
+const DATA="alcaithub-data-v2";
 const LIB=/^https:\/\/(cdn\.jsdelivr\.net|unpkg\.com)\/(npm\/)?@supabase\/supabase-js@/;
 const SHELL=["./","./index.html","./style.css","./app.js","./manifest.json","./Assets/alcaithub-mark.webp","./Assets/alcaithub-mark-192.png","./Assets/alcaithub-mark-512.png","./Assets/alcaithub-splash.mp4"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));});

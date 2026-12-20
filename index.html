@@ -5,12 +5,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; connect-src 'self' https://prcsvohwaqtqskueakhj.supabase.co wss://prcsvohwaqtqskueakhj.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#29132f">
-  <meta name="alcait-version" content="0.47.1">
+  <meta name="alcait-version" content="0.48">
   <title>Alcait | Community Hub</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/webp" href="Assets/alcaithub-mark.webp">
   <link rel="apple-touch-icon" href="Assets/alcaithub-mark.webp">
-  <link rel="stylesheet" href="style.css?v=0.47.1"> <style>
+  <link rel="stylesheet" href="style.css?v=0.48"> <style>
     .pwa-install-panel{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:15px}
     .pwa-install-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 17px;font-weight:800;border-radius:11px}
     .pwa-install-btn:disabled{opacity:.65;cursor:wait}
@@ -92,13 +92,13 @@
             <div class="home-tabs" role="tablist">
               <button type="button" class="home-tab active" role="tab" data-tab="updates">Pembaruan</button>
               <button type="button" class="home-tab" role="tab" data-tab="soon">Akan datang</button>
-              <span class="home-feature-status home-ver">20 Des 2026 · v0.47.1</span>
+              <span class="home-feature-status home-ver">21 Des 2026 · v0.48</span>
             </div>
             <div class="home-feature-list" id="homeUpdateList">
+              <div class="home-feature-item"><span class="home-feature-icon">🧱</span><div><b>Ikon Minecraft Hampir Lengkap</b><p>Hampir semua item dan block Java &amp; Bedrock kini punya ikon (termasuk spawn egg, tanda, harness, deepslate, copper, dan musik). Beberapa entri teknis memakai ikon pengganti.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">📶</span><div><b>Mode Offline &amp; Status Koneksi</b><p>Indikator Online/Offline di header. Data Minecraft dan data Monster Hunter yang pernah dibuka tetap bisa dibaca tanpa internet. Tombol "Simpan untuk offline" ada di menu profil.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">🌗</span><div><b>Mode Terang/Gelap</b><p>Tampilan bisa otomatis mengikuti HP, atau dipilih sendiri lewat menu profil.</p></div><span class="home-feature-status">Baru</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">✉</span><div><b>Login Email Lengkap</b><p>Layar cek email setelah daftar, kirim ulang konfirmasi, lupa password, dan pesan error yang jelas.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">🎨</span><div><b>Tema Monster Hunter &amp; Minecraft</b><p>Warna dan gaya disamakan dengan Home, plus ciri khas tiap game dan tampilan HP lebih rapi.</p></div><span class="home-feature-status">Baru</span></div>
               </div>
             <button type="button" class="home-more" id="homeMore">Lihat semua pembaruan</button>
             <div class="home-feature-list" id="homeSoonList" hidden>
@@ -361,6 +361,6 @@
   <div class="toast" id="toast" role="status"></div>
 
   <div id="authNotice" class="auth-notice" role="dialog" aria-live="polite" hidden></div>
-  <script src="app.js?v=0.47.1"></script>
+  <script src="app.js?v=0.48"></script>
 </body>
 </html>

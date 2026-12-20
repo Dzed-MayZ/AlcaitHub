@@ -35,7 +35,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     let done=0,bytes=0,fail=0;
     try{
       try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
-      const c=await caches.open("alcaithub-data-v1");
+      const c=await caches.open("alcaithub-data-v2");
       for(const u of urls){
         btn.textContent="⬇ Menyimpan "+(done+1)+"/"+urls.length+"…";
         try{const r=await fetch(u,{cache:"reload"});if(!r.ok)throw 0;const b=await r.clone().blob();bytes+=b.size;await c.put(u,r);}catch(e){fail++;}
