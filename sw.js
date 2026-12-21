@@ -1,5 +1,5 @@
 /* AlcaitHub service worker: halaman = jaringan dulu, cache cadangan saat offline. Data game (Assets/mc) dan library Supabase = cache dulu, diperbarui di belakang. API Supabase tidak pernah di-cache. */
-const CACHE="alcaithub-v0.49";
+const CACHE="alcaithub-v0.51";
 const DATA="alcaithub-data-v2";
 const LIB=/^https:\/\/(cdn\.jsdelivr\.net|unpkg\.com)\/(npm\/)?@supabase\/supabase-js@/;
 const SHELL=["./","./index.html","./style.css","./app.js","./manifest.json","./Assets/alcaithub-mark.webp","./Assets/alcaithub-mark-192.png","./Assets/alcaithub-mark-512.png","./Assets/alcaithub-splash.mp4"];
@@ -17,7 +17,7 @@ self.addEventListener("fetch",e=>{
   if(r.method!=="GET")return;
   if(LIB.test(r.url)){e.respondWith(swr(r,DATA));return;}
   if(u.origin!==location.origin)return;
-  if(/\/Assets\/mc\//.test(u.pathname)){e.respondWith(swr(r,DATA));return;}
+  if(/\/Assets\/(mc|mh)\//.test(u.pathname)){e.respondWith(swr(r,DATA));return;}
   e.respondWith(fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(CACHE).then(c=>c.put(r,cp));}return res;}).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match("./index.html"))));
 });
 self.addEventListener("push",e=>{

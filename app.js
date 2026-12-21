@@ -2680,14 +2680,22 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       return wrap;
     }
     const MH_CLAW='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" class="mh-av-fb" aria-hidden="true"><path d="M8 5c3 8 3 14 0 22M15 4c3 9 3 15 0 24M22 5c3 8 3 14 0 22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+    let mhIconIdx=null,mhIconP=null;
+    function mhIcons(){if(!mhIconP)mhIconP=fetch("Assets/mh/monsters/index.json").then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>(mhIconIdx=j||{}));return mhIconP;}
+    function mhIconUrl(name){
+      if(!mhIconIdx)return null;const s=mhMonSlug(name);
+      for(const g of [mhGame,"mhgu","mhfu","mhp3","mh1"]){const e=mhIconIdx[g]&&mhIconIdx[g][s];if(e)return "Assets/mh/monsters/"+g+"/"+s+"."+e;}
+      return null;
+    }
     function mhMonSlug(n){return String(n||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
     /* --- Halaman kategori --- */
     function mhMonCard(m){
       const b=mk("button","mh-mon");b.type="button";
       const av=mk("span","mh-mon-av");av.insertAdjacentHTML("beforeend",MH_CLAW);
-      const img=new Image();img.alt="";img.loading="lazy";img.decoding="async";
-      img.addEventListener("load",()=>{av.replaceChildren(img);av.classList.add("has-img");},{once:true});
-      img.src="Assets/mh/monsters/"+mhMonSlug(m.name)+".png";
+      const url=mhIconUrl(m.name);
+      if(url){const img=new Image();img.alt="";img.decoding="async";
+        img.addEventListener("load",()=>{av.replaceChildren(img);av.classList.add("has-img");},{once:true});
+        img.src=url;}
       b.appendChild(av);
       const t=mk("span","mh-mon-t");t.appendChild(mk("b","",m.name));
       if(m.class)t.appendChild(mk("small","mh-badge",m.class));
@@ -2778,6 +2786,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         const sb=await mhSb();
         if(cat==="monster"||cat==="skill"||cat==="location"){
           let all;
+          if(cat==="monster")await mhIcons();
           if(cat==="monster")all=await mhAll("monster",s=>mhRun(s.from("mh_monsters").select("id,name,name_ja,name_es,class,hp,ecology").eq("game",mhGame).order("name")));
           else if(cat==="skill")all=await mhAll("skill",s=>mhRun(s.from("mh_skill_trees").select("id,name,name_ja,category").eq("game",mhGame).order("name")));
           else all=await mhAll("location",s=>mhRun(s.from("mh_locations").select("id,name,name_ja,map").eq("game",mhGame).order("name")));

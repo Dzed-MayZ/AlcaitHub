@@ -5,12 +5,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; connect-src 'self' https://prcsvohwaqtqskueakhj.supabase.co wss://prcsvohwaqtqskueakhj.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#29132f">
-  <meta name="alcait-version" content="0.49">
+  <meta name="alcait-version" content="0.51">
   <title>Alcait | Community Hub</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/webp" href="Assets/alcaithub-mark.webp">
   <link rel="apple-touch-icon" href="Assets/alcaithub-mark.webp">
-  <link rel="stylesheet" href="style.css?v=0.49"> <style>
+  <link rel="stylesheet" href="style.css?v=0.51"> <style>
     .pwa-install-panel{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:15px}
     .pwa-install-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 17px;font-weight:800;border-radius:11px}
     .pwa-install-btn:disabled{opacity:.65;cursor:wait}
@@ -52,7 +52,7 @@
     <div class="side-link active" data-page="home"><span>⌂</span> Beranda</div>
     <div class="side-link" data-page="profile"><span>◎</span> Profil Pemain</div>
     <div class="side-link" data-page="edit"><span>✎</span> Edit Profil</div>
-    <div class="side-link" data-page="about"><span>ⓘ</span> Tentang Beta</div>
+    <div class="side-link" data-page="about"><span>ⓘ</span> Tentang</div>
     <div class="side-link developer-only" data-page="developer"><span>⌘</span> Developer Console</div>
   </nav>
 
@@ -74,41 +74,42 @@
             <div class="home-games" id="homeGames"></div>
           </section>
 
-          <article class="home-beta-card compact">
-            <div class="home-beta-row">
-              <div>
-                <div class="home-beta-heading"><span class="home-beta-tag">BETA</span><b>Alcait masih dalam pengembangan</b></div>
-                <p>Beberapa bagian bisa berubah atau belum stabil. Masukan dan laporan bug sangat membantu.</p>
-              </div>
-              <div class="pwa-install-panel" id="pwaInstallPanel">
-                <button type="button" class="btn btn-primary pwa-install-btn" id="installAppBtn"><span aria-hidden="true">↓</span> Install Alcait</button>
-                <small id="installAppHint" role="status" aria-live="polite">Pasang ke layar utama agar lebih praktis.</small>
-              </div>
-            </div>
-          </article>
-
+          <div class="home-install pwa-install-panel" id="pwaInstallPanel">
+            <div class="home-install-txt"><b>Pasang Alcait di HP</b><small id="installAppHint" role="status" aria-live="polite">Buka lebih cepat dari layar utama, tanpa browser.</small></div>
+            <button type="button" class="btn btn-primary pwa-install-btn" id="installAppBtn"><span aria-hidden="true">↓</span> Install</button>
+          </div>
 
           <section class="home-upcoming" id="homeUpdates">
             <div class="home-tabs" role="tablist">
               <button type="button" class="home-tab active" role="tab" data-tab="updates">Pembaruan</button>
               <button type="button" class="home-tab" role="tab" data-tab="soon">Akan datang</button>
-              <span class="home-feature-status home-ver">21 Des 2026 · v0.49</span>
+              <span class="home-feature-status home-ver">21 Des 2026 · v0.51</span>
             </div>
             <div class="home-feature-list" id="homeUpdateList">
-              <div class="home-feature-item"><span class="home-feature-icon">⚔</span><div><b>Tampilan Monster Hunter Baru</b><p>Grid tipe senjata dengan ikon, anatomi armor yang bisa ditekan per bagian (Head, Body, Arms, Waist, Legs), dan kartu monster dengan badge Large/Small.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">🧱</span><div><b>Ikon Minecraft Hampir Lengkap</b><p>Hampir semua item dan block Java &amp; Bedrock kini punya ikon (termasuk spawn egg, tanda, harness, deepslate, copper, dan musik). Beberapa entri teknis memakai ikon pengganti.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">📶</span><div><b>Mode Offline &amp; Status Koneksi</b><p>Indikator Online/Offline di header. Data Minecraft dan data Monster Hunter yang pernah dibuka tetap bisa dibaca tanpa internet. Tombol "Simpan untuk offline" ada di menu profil.</p></div><span class="home-feature-status">Baru</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">🌗</span><div><b>Mode Terang/Gelap</b><p>Tampilan bisa otomatis mengikuti HP, atau dipilih sendiri lewat menu profil.</p></div><span class="home-feature-status">Baru</span></div>
-              </div>
-            <button type="button" class="home-more" id="homeMore">Lihat semua pembaruan</button>
+              <div class="home-feature-item home-release"><span class="home-feature-icon">🚀</span><div><b>Pembaruan Tahap Final</b><p class="rel-sub">Versi 0.51 · 21 Des 2026</p><ul class="rel-list">
+                <li><b>Ikon monster:</b> kartu monster Monster Hunter kini memakai ikon (MHP3rd, MHFU, MH1, dan MHGU).</li>
+                <li><b>Beranda baru:</b> tulisan lebih jelas di mode terang dan gelap, plus daftar credit developer, AI, dan tools.</li>
+                <li><b>Monster Hunter baru:</b> grid tipe senjata, anatomi armor yang bisa ditekan, dan kartu monster.</li>
+                <li><b>Ikon Minecraft:</b> hampir semua item dan block Java &amp; Bedrock sudah punya ikon.</li>
+                <li><b>Mode offline:</b> status Online/Offline, data yang pernah dibuka tetap bisa dibaca tanpa internet.</li>
+              </ul></div></div>
+            </div>
+            <button type="button" class="home-more" id="homeMore" hidden>Lihat semua pembaruan</button>
             <div class="home-feature-list" id="homeSoonList" hidden>
-              <div class="home-feature-item"><span class="home-feature-icon">✉</span><div><b>Login Email Lengkap</b><p>Daftar dengan email, tambah email ke akun lama, dan lupa password.</p></div><span class="home-feature-status">Dalam pengembangan</span></div>
               <div class="home-feature-item"><span class="home-feature-icon">🎨</span><div><b>Halaman Tema Roblox</b><p>Halaman khusus Roblox dengan warna dan menu berbeda, seperti Monster Hunter.</p></div><span class="home-feature-status">Direncanakan</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">⚔</span><div><b>Monster Hunter P3rd</b><p>Data monster dan item MHP3rd, lalu senjata dan armor menyusul.</p></div><span class="home-feature-status">Dalam pengembangan</span></div>
-              <div class="home-feature-item"><span class="home-feature-icon">📖</span><div><b>Guide tambahan</b><p>Lebih banyak boss, informasi job, dan referensi permainan.</p></div><span class="home-feature-status">Dalam pengembangan</span></div>
             </div>
           </section>
-          <p class="home-announcement-footer">ALCAIT · BETA BUILD <span>•</span> Dikembangkan oleh Dzed</p>
+
+          <section class="home-credits" aria-labelledby="creditsTitle">
+            <div class="home-upcoming-heading"><span class="home-heading-symbol">✦</span><h2 id="creditsTitle">Credit</h2></div>
+            <div class="credit-grid">
+              <div class="credit-group"><h3>Developer</h3><ul class="credit-chips"><li><i>D</i>Dzed</li></ul></div>
+              <div class="credit-group"><h3>Guide Editor</h3><ul class="credit-chips"><li><i>A</i>Aizu</li><li><i>R</i>Raiden ei</li><li><i>R</i>Renesha</li><li><i>Y</i>YAMA S</li></ul></div>
+              <div class="credit-group"><h3>AI</h3><ul class="credit-chips"><li><i>C</i>Claude</li><li><i>G</i>ChatGPT</li><li><i>P</i>Perplexity</li><li><i>C</i>Copilot</li></ul></div>
+              <div class="credit-group"><h3>Tools</h3><ul class="credit-chips"><li><i>V</i>VS Code</li><li><i>A</i>Acode</li><li><i>S</i>Spck Editor</li><li><i>G</i>GitHub</li><li><i>S</i>Supabase</li></ul></div>
+            </div>
+          </section>
+          <p class="home-announcement-footer">Alcait Community Hub <span>•</span> Dikembangkan oleh Dzed</p>
         </section>
       </div>
 
@@ -304,7 +305,7 @@
       </div>
 
       <div class="page" id="page-about">
-        <div class="eyebrow">INFORMASI PLATFORM</div><h1>Tentang versi beta</h1><p>Alcait Community Hub sedang berada dalam tahap beta dan terus dikembangkan.</p>
+        <div class="eyebrow">INFORMASI PLATFORM</div><h1>Tentang Alcait</h1><p>Alcait Community Hub terus dikembangkan dan diperbarui.</p>
         <section class="card">
           <h2>Tujuan pengembangan</h2>
           <p>Membantu pemain menemukan teman bermain, mengatur jadwal party, dan menyimpan informasi komunitas dalam satu tempat yang mudah diakses.</p>
@@ -323,13 +324,13 @@
         <h3>NAVIGASI</h3>
         <div class="side-link active" data-page="home"><span>⌂</span> Beranda</div>
         <div class="side-link" data-page="profile"><span>◎</span> Profil Saya</div>
-        <div class="side-link" data-page="about"><span>ⓘ</span> Tentang Beta</div>
+        <div class="side-link" data-page="about"><span>ⓘ</span> Tentang</div>
         <div class="side-link developer-only" data-page="developer"><span>⌘</span> Developer Console</div>
       </section>
       <section class="side-card">
         <h3>STATUS PLATFORM</h3>
-        <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700"><span style="width:8px;height:8px;border-radius:50%;background:#3aa76d"></span> Beta Aktif</div>
-        <p style="font-size:12px;margin-bottom:0">Terhubung ke server. Fitur masih tahap beta, jadi bisa berubah dan perbaikan terus berjalan.</p>
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700"><span style="width:8px;height:8px;border-radius:50%;background:#3aa76d"></span> Online</div>
+        <p style="font-size:12px;margin-bottom:0">Terhubung ke server. Fitur terus diperbarui.</p>
       </section>
       <section class="side-card">
         <h3>PRINSIP KOMUNITAS</h3>
@@ -361,6 +362,6 @@
   <div class="toast" id="toast" role="status"></div>
 
   <div id="authNotice" class="auth-notice" role="dialog" aria-live="polite" hidden></div>
-  <script src="app.js?v=0.49"></script>
+  <script src="app.js?v=0.51"></script>
 </body>
 </html>
