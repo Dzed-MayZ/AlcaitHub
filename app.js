@@ -2687,15 +2687,24 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       for(const g of [mhGame,"mhgu","mhfu","mhp3","mh1"]){const e=mhIconIdx[g]&&mhIconIdx[g][s];if(e)return "Assets/mh/monsters/"+g+"/"+s+"."+e;}
       return null;
     }
+    let mhIconIO=null;
+    function mhLoadIcon(av,url,n){
+      const img=new Image();img.alt="";img.decoding="async";
+      img.onload=()=>{av.replaceChildren(img);av.classList.add("has-img");};
+      img.onerror=()=>{if(n<3)setTimeout(()=>{if(av.isConnected)mhLoadIcon(av,url,n+1);},500*(n+1));};
+      img.src=url+(n?"?r="+n:"");
+    }
+    function mhLazyIcon(av,url){
+      if(!("IntersectionObserver" in window)){mhLoadIcon(av,url,0);return;}
+      if(!mhIconIO)mhIconIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){mhIconIO.unobserve(e.target);mhLoadIcon(e.target,e.target.dataset.icon,0);}}),{rootMargin:"300px"});
+      av.dataset.icon=url;mhIconIO.observe(av);
+    }
     function mhMonSlug(n){return String(n||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
     /* --- Halaman kategori --- */
     function mhMonCard(m){
       const b=mk("button","mh-mon");b.type="button";
       const av=mk("span","mh-mon-av");av.insertAdjacentHTML("beforeend",MH_CLAW);
-      const url=mhIconUrl(m.name);
-      if(url){const img=new Image();img.alt="";img.decoding="async";
-        img.addEventListener("load",()=>{av.replaceChildren(img);av.classList.add("has-img");},{once:true});
-        img.src=url;}
+      const url=mhIconUrl(m.name);if(url)mhLazyIcon(av,url);
       b.appendChild(av);
       const t=mk("span","mh-mon-t");t.appendChild(mk("b","",m.name));
       if(m.class)t.appendChild(mk("small","mh-badge",m.class));
