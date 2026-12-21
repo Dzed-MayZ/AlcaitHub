@@ -2609,13 +2609,90 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
       if(authState.role==="developer")area.appendChild(mhImportPanel());
     }
 
+    /* --- UI v0.49: ikon senjata, anatomi armor, avatar monster (semua gambar vektor orisinal) --- */
+    const MH_SV='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="mh-wi" aria-hidden="true">';
+    const MH_WICON={
+      "Great Sword":'<g transform="rotate(45 32 32)"><path class="b" d="M24 4h16l-2 38H26z"/><path class="e" d="M32 6v34"/><rect class="g" x="17" y="42" width="30" height="5" rx="2"/><rect class="h" x="29" y="47" width="6" height="10" rx="2"/><circle class="g" cx="32" cy="59" r="3"/></g>',
+      "Long Sword":'<g transform="rotate(45 32 32)"><path class="b" d="M29 2h6l-.8 42h-4.4z"/><path class="e" d="M32 5v37"/><rect class="g" x="22" y="44" width="20" height="4" rx="2"/><rect class="h" x="29.5" y="48" width="5" height="10" rx="2"/><circle class="g" cx="32" cy="60" r="2.6"/></g>',
+      "Sword and Shield":'<g transform="rotate(35 36 30)"><path class="b" d="M33.5 4h5l-.6 30h-3.8z"/><rect class="g" x="29" y="34" width="14" height="4" rx="2"/><rect class="h" x="34" y="38" width="4" height="9" rx="2"/></g><path class="g" d="M8 30h22v14c0 9-11 14-11 14S8 53 8 44z"/><path class="e" d="M19 33v22M10 40h18"/>',
+      "Dual Blades":'<g transform="rotate(38 32 32)"><path class="b" d="M29.5 6h5l-.5 30h-4z"/><rect class="g" x="25" y="36" width="14" height="4" rx="2"/><rect class="h" x="30" y="40" width="4" height="12" rx="2"/></g><g transform="rotate(-38 32 32)"><path class="b" d="M29.5 6h5l-.5 30h-4z"/><rect class="g" x="25" y="36" width="14" height="4" rx="2"/><rect class="h" x="30" y="40" width="4" height="12" rx="2"/></g>',
+      "Hammer":'<g transform="rotate(45 32 32)"><rect class="h" x="29" y="22" width="6" height="40" rx="2"/><rect class="b" x="14" y="4" width="36" height="20" rx="4"/><rect class="g" x="14" y="12" width="36" height="4"/></g>',
+      "Hunting Horn":'<path class="h" d="M14 46C8 38 12 22 30 14"/><path class="b" d="M28 10l20-5c4 10 4 22 0 32l-22-8z"/><path class="g" d="M46 6c4 10 4 20 0 31"/><circle class="g" cx="13" cy="48" r="5"/>',
+      "Lance":'<g transform="rotate(45 32 32)"><path class="b" d="M32 1l5 16H27z"/><rect class="h" x="30" y="16" width="4" height="42" rx="2"/></g><path class="g" d="M6 34a20 20 0 0 1 18-12l4 24C16 46 6 42 6 34z"/><path class="e" d="M17 28l5 16"/>',
+      "Gunlance":'<g transform="rotate(45 32 32)"><path class="b" d="M32 1l5 16H27z"/><rect class="g" x="26" y="16" width="12" height="14" rx="2"/><rect class="h" x="30" y="30" width="4" height="28" rx="2"/></g><path class="g" d="M6 36a18 18 0 0 1 16-11l3 22C15 47 6 44 6 36z"/>',
+      "Switch Axe":'<g transform="rotate(45 32 32)"><rect class="h" x="30" y="10" width="4" height="50" rx="2"/><path class="b" d="M34 4c14 0 18 12 14 22-2-6-7-8-14-8z"/><path class="g" d="M30 2l-8 4 8 6z"/></g>',
+      "Charge Blade":'<g transform="rotate(40 40 28)"><path class="b" d="M36.5 3h7l-.6 32h-5.8z"/><path class="e" d="M40 6v28"/><rect class="g" x="34" y="35" width="12" height="4" rx="2"/><rect class="h" x="38" y="39" width="4" height="9" rx="2"/></g><path class="g" d="M6 22h24v18c0 10-12 16-12 16S6 50 6 40z"/><rect class="b" x="15" y="26" width="6" height="22" rx="2"/>',
+      "Insect Glaive":'<g transform="rotate(45 32 32)"><rect class="h" x="30" y="4" width="4" height="56" rx="2"/><path class="b" d="M34 6c10 2 14 12 10 22-2-6-5-9-10-10z"/><path class="b" d="M30 40c-10 2-14 8-10 16 2-5 5-7 10-8z"/></g><circle class="g" cx="12" cy="14" r="4"/><path class="e" d="M12 18v5M7 12L3 9M17 12l4-3"/>',
+      "Bow":'<path class="h" d="M18 6c30 6 30 46 0 52"/><path class="e" d="M18 6v52"/><path class="b" d="M10 32h38"/><path class="g" d="M48 32l-7-5v10z"/><path class="g" d="M10 32l-4-4v8z"/>',
+      "Light Bowgun":'<path class="b" d="M6 30h38v7H6z"/><rect class="g" x="40" y="27" width="16" height="5" rx="1"/><path class="h" d="M6 37l-2 14h10l2-14z"/><rect class="g" x="22" y="22" width="12" height="8" rx="2"/><path class="h" d="M24 37v10h6l2-10z"/>',
+      "Heavy Bowgun":'<path class="b" d="M4 28h44v10H4z"/><rect class="g" x="44" y="25" width="16" height="7" rx="1"/><rect class="g" x="46" y="34" width="12" height="5" rx="1"/><path class="h" d="M4 38l-2 16h12l3-16z"/><rect class="g" x="16" y="19" width="18" height="9" rx="2"/><path class="h" d="M22 38v10h8l2-10z"/>'
+    };
+    function mhWIcon(t){const s=document.createElement("span");s.className="mh-wi-w";s.innerHTML=MH_SV+(MH_WICON[t]||'<circle class="g" cx="32" cy="32" r="14"/>')+"</svg>";return s;}
+    const MH_ASLOTS=[["Head","Helm"],["Body","Dada"],["Arms","Tangan"],["Waist","Pinggang"],["Legs","Kaki"]];
+    function mhAnatomy(onPick){
+      const box=mk("div","mh-ana");
+      const mir=p=>'<path d="'+p+'"/><path d="'+p+'" transform="translate(320 0) scale(-1 1)"/>';
+      const fig='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 300" class="mh-ana-svg" role="img" aria-label="Anatomi armor">'+
+        '<ellipse class="halo" cx="160" cy="154" rx="92" ry="140"/>'+
+        '<g class="part p-Legs">'+mir("M124 174H158L154 222L150 262L158 286H114L126 262L129 222Z")+'<path class="ln" d="M130 218h22"/><path class="ln" d="M190 218h-22"/><path class="ln" d="M122 276h30M198 276h-30"/></g>'+
+        '<g class="part p-Waist"><path d="M122 134H198L207 158L196 178H124L113 158Z"/><path class="ln" d="M134 134v44M160 134v44M186 134v44"/></g>'+
+        '<g class="part p-Arms">'+mir("M100 80L121 90L113 130L105 168H83L88 128L92 98Z")+'<path class="ln" d="M90 128h22M230 128h-22"/></g>'+
+        '<g class="part p-Body"><path d="M120 68Q160 56 200 68L206 120Q204 132 198 134H122Q116 132 114 120Z"/><path d="M148 54h24v14h-24z"/><ellipse cx="111" cy="76" rx="17" ry="12"/><ellipse cx="209" cy="76" rx="17" ry="12"/><path class="ln" d="M160 66v68M128 96Q160 108 192 96"/></g>'+
+        '<g class="part p-Head"><path d="M160 14c-17 0-26 12-26 28v10l10 8h32l10-8V42c0-16-9-28-26-28z"/><path class="vis" d="M141 38h38l-3 10h-32z"/><path class="ln" d="M160 14v20"/></g>'+
+        '<g class="lead"><path d="M184 26H248M206 104H248M56 134H92M204 172L230 179H248M56 254H122"/></g></svg>';
+      box.innerHTML=fig;
+      const pos={Head:[78,4],Body:[78,30],Arms:[1,40],Waist:[78,55],Legs:[1,80]};
+      MH_ASLOTS.forEach(([k,id])=>{
+        const b=mk("button","mh-ana-lb");b.type="button";b.dataset.slot=k;b.style.left=pos[k][0]+"%";b.style.top=pos[k][1]+"%";
+        b.append(mk("b","",k),mk("small","","("+id+")"));
+        b.addEventListener("click",()=>onPick(k));box.appendChild(b);
+      });
+      box.querySelectorAll(".part").forEach(p=>{const k=p.getAttribute("class").replace(/.*p-/,"");p.addEventListener("click",()=>onPick(k));});
+      box.mark=sel=>{box.dataset.sel=sel||"";box.querySelectorAll(".mh-ana-lb").forEach(b=>b.classList.toggle("on",b.dataset.slot===sel));box.querySelectorAll(".part").forEach(p=>p.classList.toggle("on",p.classList.contains("p-"+sel)));};
+      return box;
+    }
+    async function mhWCounts(){
+      return await mhAll("wcounts",async sb=>{
+        const out={};
+        await Promise.all(MH_WTYPES.map(async t=>{
+          try{const r=await sb.from("mh_weapons").select("id",{count:"exact",head:true}).eq("game",mhGame).eq("wtype",t);out[t]=r.error?0:(r.count||0);}catch(e){out[t]=0;}
+        }));
+        return out;
+      });
+    }
+    function mhWeaponGrid(){
+      const wrap=mk("div","mh-wgrid");
+      mhWCounts().then(c=>{
+        const any=MH_WTYPES.some(t=>c[t]>0);
+        MH_WTYPES.forEach(t=>{
+          if(any&&!c[t])return;
+          const b=mk("button","mh-wcard"+(mhFilter.wtype===t?" on":""));b.type="button";b.dataset.t=t;
+          b.appendChild(mhWIcon(t));
+          const tx=mk("span","mh-wtx");tx.appendChild(mk("b","",t));if(c[t])tx.appendChild(mk("small","",c[t].toLocaleString("id-ID")));b.appendChild(tx);
+          b.addEventListener("click",()=>{
+            mhFilter=mhFilter.wtype===t?{}:{wtype:t};
+            wrap.querySelectorAll(".mh-wcard").forEach(x=>x.classList.toggle("on",x.dataset.t===mhFilter.wtype));
+            mhRenderCatList();
+          });
+          wrap.appendChild(b);
+        });
+      }).catch(()=>{});
+      return wrap;
+    }
+    const MH_CLAW='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" class="mh-av-fb" aria-hidden="true"><path d="M8 5c3 8 3 14 0 22M15 4c3 9 3 15 0 24M22 5c3 8 3 14 0 22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+    function mhMonSlug(n){return String(n||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
     /* --- Halaman kategori --- */
     function mhMonCard(m){
       const b=mk("button","mh-mon");b.type="button";
-      b.appendChild(mk("span","mh-mon-av",(m.name||"?").charAt(0).toUpperCase()));
+      const av=mk("span","mh-mon-av");av.insertAdjacentHTML("beforeend",MH_CLAW);
+      const img=new Image();img.alt="";img.loading="lazy";img.decoding="async";
+      img.addEventListener("load",()=>{av.replaceChildren(img);av.classList.add("has-img");},{once:true});
+      img.src="Assets/mh/monsters/"+mhMonSlug(m.name)+".png";
+      b.appendChild(av);
       const t=mk("span","mh-mon-t");t.appendChild(mk("b","",m.name));
-      const sub=[m.name_ja,m.class,m.hp?"HP "+m.hp:""].filter(Boolean).join(" · ");if(sub)t.appendChild(mk("small","",sub));
-      b.appendChild(t);b.addEventListener("click",()=>mhOpen("monster",m.id));return b;
+      if(m.class)t.appendChild(mk("small","mh-badge",m.class));
+      else if(m.hp)t.appendChild(mk("small","","HP "+m.hp));
+      b.appendChild(t);b.appendChild(mk("span","mh-mon-go","›"));b.addEventListener("click",()=>mhOpen("monster",m.id));return b;
     }
     function mhRenderCat(area,tok){
       const cat=mhCat;
@@ -2625,6 +2702,11 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         area.appendChild(d);return;
       }
       if(cat!=="monster")area.appendChild(mk("h2","mh-cat-title",mhCatLabel(cat)));
+      if(cat==="weapon"){mhFilter=mhFilter.wtype?mhFilter:{};area.appendChild(mhWeaponGrid());}
+      if(cat==="armor"){
+        const an=mhAnatomy(k=>{mhFilter=mhFilter.slot===k?{}:{slot:k};an.mark(mhFilter.slot);mhRenderCatList();});
+        an.mark(mhFilter.slot);area.appendChild(an);
+      }
       const bar=mk("div","mh-bar");
       const inp=mk("input","mh-input");inp.type="search";inp.maxLength=60;inp.placeholder="Cari "+mhCatLabel(cat).toLowerCase()+"…";inp.value=mhCatQ;inp.setAttribute("aria-label","Cari di kategori");
       bar.appendChild(inp);
@@ -2636,7 +2718,7 @@ const SUPABASE_URL = "https://prcsvohwaqtqskueakhj.supabase.co";
         sel.value=mhSort;sel.addEventListener("change",()=>{mhSort=sel.value;mhRenderCatList();});bar.appendChild(sel);
       }
       area.appendChild(bar);
-      const chips=mhFilterChips();if(chips)area.appendChild(chips);
+      const chips=(cat==="weapon"||cat==="armor")?null:mhFilterChips();if(chips)area.appendChild(chips);
       const count=mk("p","mh-count","");const list=mk("div","mh-listbox");
       area.append(count,list);
       mhRenderArea._cat={count,list};

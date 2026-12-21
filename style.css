@@ -1090,3 +1090,45 @@ html,body{overflow-x:hidden;max-width:100vw}
   .icon-btn{width:38px;height:38px}
   .net-pill.off{padding:0 8px}
 }
+
+/* ---- v0.49 MH UI: ikon senjata, anatomi armor, kartu monster ---- */
+.gt{--mh-b:#4b3158;--mh-g:#b18b4e;--mh-h:#7a5a3a;--mh-e:#e9d7a8}
+html[data-theme="dark"] .gt{--mh-b:#cdb9e3;--mh-g:#e0b96a;--mh-h:#a98760;--mh-e:#4b3158}
+.mh-wgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+.mh-wcard{display:flex;align-items:center;gap:8px;min-width:0;text-align:left;background:var(--gt-panel);border:1px solid var(--gt-line);border-radius:12px;padding:6px 10px 6px 6px;color:var(--gt-ink);box-shadow:inset 0 -2px 0 var(--gt-soft)}
+.mh-wcard.on{border-color:var(--gt-gold);background:linear-gradient(135deg,var(--gt-plum),var(--gt-plum2));color:var(--gt-gold-l);box-shadow:0 0 0 1px var(--gt-gold)}
+.mh-wi-w{flex:0 0 46px;height:46px;display:flex}
+.mh-wi{width:46px;height:46px}
+.mh-wi .b{fill:var(--mh-b);stroke:var(--mh-g);stroke-width:1.6;stroke-linejoin:round}
+.mh-wi .g{fill:var(--mh-g);stroke:var(--mh-h);stroke-width:1;stroke-linejoin:round}
+.mh-wi .h{fill:var(--mh-h);stroke:none;stroke-linecap:round}
+.mh-wi path.h{fill:none;stroke:var(--mh-h);stroke-width:4}
+.mh-wi .e{fill:none;stroke:var(--mh-e);stroke-width:1.4;stroke-linecap:round}
+.mh-wcard.on .mh-wi .b{fill:#e9dcf3}
+.mh-wtx{display:flex;flex-direction:column;min-width:0}
+.mh-wtx b{font-size:13px;line-height:1.15;overflow-wrap:anywhere}
+.mh-wtx small{font-size:11px;color:var(--gt-mute)}
+.mh-wcard.on .mh-wtx small{color:var(--gt-gold-l);opacity:.85}
+.mh-ana{position:relative;aspect-ratio:320/300;max-width:420px;margin:4px auto 10px;border:1px solid var(--gt-line);border-radius:14px;background:radial-gradient(circle at 50% 50%,var(--gt-soft),var(--gt-panel) 70%);overflow:hidden}
+.mh-ana-svg{position:absolute;inset:0;width:100%;height:100%}
+.mh-ana .halo{fill:none;stroke:var(--gt-edge);stroke-width:1;stroke-dasharray:3 5;opacity:.7}
+.mh-ana .part path,.mh-ana .part ellipse{fill:var(--mh-b);stroke:var(--mh-g);stroke-width:2;stroke-linejoin:round;cursor:pointer;transition:fill .15s}
+.mh-ana .part .ln{fill:none;stroke:var(--mh-g);stroke-width:1.6;opacity:.8;pointer-events:none}
+.mh-ana .part .vis{fill:var(--mh-g);stroke:none;opacity:.9;pointer-events:none}
+.mh-ana .part.on path:not(.ln):not(.vis),.mh-ana .part.on ellipse{fill:var(--gt-gold);stroke:var(--gt-gold-l)}
+.mh-ana .lead path{fill:none;stroke:var(--gt-gold);stroke-width:1.2;stroke-dasharray:2 3;opacity:.8}
+.mh-ana-lb{position:absolute;display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;background:linear-gradient(135deg,var(--gt-plum),var(--gt-plum2));border:1px solid var(--gt-gold);border-radius:10px;color:var(--gt-gold-l);padding:4px 8px;min-width:0}
+.mh-ana-lb b{font-size:12px}.mh-ana-lb small{font-size:10px;opacity:.85}
+.mh-ana-lb.on{background:var(--gt-gold);color:#2c1a36;box-shadow:0 0 0 2px var(--gt-gold-l)}
+.mh-mon-av{overflow:hidden;position:relative}
+.mh-mon-av .mh-av-fb{width:60%;height:60%}
+.mh-mon-av.has-img{background:none}
+.mh-mon-av img{width:100%;height:100%;object-fit:cover;display:block}
+.mh-mon-av{flex:0 0 48px;height:48px;box-shadow:0 0 0 2px var(--gt-gold)}
+.mh-badge{align-self:flex-start;margin-top:3px;background:var(--gt-soft);border:1px solid var(--gt-line);border-radius:8px;padding:1px 8px;font-size:11px;color:var(--gt-ink)!important}
+.mh-mon-go{margin-left:auto;color:var(--gt-gold);font-size:20px;position:relative;z-index:1}
+.mh-mon-t{flex:1}
+@media(max-width:360px){.mh-wi-w,.mh-wi{width:38px;height:38px;flex-basis:38px}.mh-wtx b{font-size:12px}}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .gt{--mh-b:#cdb9e3;--mh-g:#e0b96a;--mh-h:#a98760;--mh-e:#4b3158}}
+.mh-row-main{display:flex;flex-direction:column;min-width:0}
+.mh-row-main small{display:block}
